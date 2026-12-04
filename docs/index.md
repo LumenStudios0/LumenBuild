@@ -6,14 +6,11 @@ hero:
   tagline: Describe your server. Get a live site. Built by Lumen Studios.
   actions:
     - theme: brand
-      text: Try the live demo
-      link: /demo/
-    - theme: alt
-      text: See what's built so far
-      link: /status
-    - theme: alt
       text: Lumen Studios
       link: https://lumenstudio.fyi
+    - theme: alt
+      text: GitHub
+      link: https://github.com/LumenStudios0/LumenBuild
 features:
   - title: Describe, don't design
     details: Tell it about your server — the gamemode, the vibe, the plugins — and it drafts a site for you to refine.

@@ -11,7 +11,6 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: 'Overview', link: '/' },
-      { text: 'Status', link: '/status' },
       { text: 'Lumen Studios', link: 'https://lumenstudio.fyi' },
     ],
     sidebar: [],
