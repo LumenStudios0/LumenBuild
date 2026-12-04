@@ -2,15 +2,18 @@ import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { getTokenSummary } from '@/lib/tokens'
+import { getCreditSummary } from '@/lib/tokens'
+import { CREDIT_PACKAGES } from '@/lib/credit-packages'
+import { BuyCreditsButton } from './buy-credits-button'
+import { CustomCreditAmount } from './custom-credit-amount'
 
 export default async function UsagePage() {
   const session = await getServerSession(authOptions)
   if (!session?.user) redirect('/sign-in')
   const userId = (session.user as { id: string }).id
 
-  const [tokenSummary, recentUsage] = await Promise.all([
-    getTokenSummary(userId),
+  const [creditSummary, recentUsage] = await Promise.all([
+    getCreditSummary(userId),
     db.aiUsageRecord.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
@@ -25,19 +28,37 @@ export default async function UsagePage() {
 
       <section className="settings-section">
         <h2>This period</h2>
-        {tokenSummary ? (
+        {creditSummary ? (
           <>
             <p>
-              {tokenSummary.tokensUsed.toLocaleString()} / {tokenSummary.monthlyAllowance.toLocaleString()} AI tokens used
+              {creditSummary.creditsUsed.toLocaleString()} / {creditSummary.monthlyAllowance.toLocaleString()} AI credits used
             </p>
             <p className="settings-section-hint">
-              Resets {new Date(tokenSummary.periodEnd).toLocaleDateString()}. Real usage, settled from what the AI provider
-              actually reported for each request - never an estimate.
+              Resets {new Date(creditSummary.periodEnd).toLocaleDateString()}. Real usage, settled from what the AI provider
+              actually reported for each request - never an estimate. Every AI action costs at least 1 credit; stronger
+              models (Claude Haiku, Claude Sonnet) burn credits faster than Gemini Flash 2.5 for the same request.
             </p>
           </>
         ) : (
-          <p className="settings-section-hint">No token balance found for this account.</p>
+          <p className="settings-section-hint">No credit balance found for this account.</p>
         )}
+      </section>
+
+      <section className="settings-section">
+        <h2>Buy extra credits</h2>
+        <p className="settings-section-hint">
+          Need more than your plan includes this period? Top up separately - these stack on top of your plan&apos;s allowance.
+        </p>
+        <div className="credit-packages-grid">
+          {CREDIT_PACKAGES.map((pkg) => (
+            <div key={pkg.id} className="credit-package-card">
+              <h3>{pkg.credits.toLocaleString()} credits</h3>
+              <p className="credit-package-amount">${(pkg.priceCents / 100).toFixed(2)}</p>
+              <BuyCreditsButton label="Buy" />
+            </div>
+          ))}
+          <CustomCreditAmount />
+        </div>
       </section>
 
       <section className="settings-section">
@@ -51,7 +72,8 @@ export default async function UsagePage() {
                 <th>When</th>
                 <th>Website</th>
                 <th>Type</th>
-                <th>Tokens</th>
+                <th>Model</th>
+                <th>Credits</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -61,7 +83,8 @@ export default async function UsagePage() {
                   <td>{new Date(record.createdAt).toLocaleString()}</td>
                   <td>{record.website?.name ?? '-'}</td>
                   <td>{record.kind}</td>
-                  <td>{record.totalTokens.toLocaleString()}</td>
+                  <td>{record.model}</td>
+                  <td>{record.creditsCharged.toLocaleString()}</td>
                   <td className={record.succeeded ? 'usage-ok' : 'usage-failed'}>{record.succeeded ? 'OK' : 'Failed'}</td>
                 </tr>
               ))}

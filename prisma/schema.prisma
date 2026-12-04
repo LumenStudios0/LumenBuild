@@ -38,7 +38,7 @@ model User {
   sessions Session[]
 
   subscription   UserSubscription?
-  tokenBalance   AiTokenBalance?
+  tokenBalance   AiCreditBalance?
   aiUsageRecords AiUsageRecord[]
   websites       Website[]
   systemLogs     SystemLog[]
@@ -102,11 +102,16 @@ model SubscriptionPlan {
   tier                PlanTier @unique
   name               String
   priceCentsMonthly  Int // 0 for Free; informational until real billing is wired up
-  monthlyTokens      Int
-  // How often this plan's token balance refills, in hours. 720 (30 days) for every normal plan;
+  // "Credits", not raw LLM tokens - see src/lib/ai/models.ts for how a credit is actually spent.
+  // Old token amounts converted at 10,000 old tokens = 1 new credit (1,000,000 old = 100 new).
+  monthlyCredits     Int
+  // How often this plan's credit balance refills, in hours. 720 (30 days) for every normal plan;
   // Ultra's much shorter 4-hour cadence is why this is per-plan and not a hardcoded "once a month"
-  // everywhere else in the codebase assumed - see maybeResetTokenBalance() in src/lib/tokens.ts.
+  // everywhere else in the codebase assumed - see maybeResetCreditBalance() in src/lib/tokens.ts.
   tokenRefillHours   Int      @default(720)
+  // Which models this plan is allowed to generate with, keyed to AI_MODELS in src/lib/ai/models.ts.
+  // Free is locked to the first (cheapest) entry; higher plans add the stronger ones on top of it.
+  allowedModels      Json     @default("[\"gemini-flash-2.5\"]")
   maxWebsites        Int
   storageBytesLimit  BigInt // use a very large number to represent "unlimited, fair-use"
   removesLumenBranding Boolean @default(false)
@@ -150,25 +155,28 @@ enum SubscriptionStatus {
 }
 
 // ---------------------------------------------------------------------------
-// AI token metering - balances are only ever changed server-side (see src/lib/tokens.ts)
+// AI credit metering - balances are only ever changed server-side (see src/lib/tokens.ts).
+// The balance itself is denominated in credits; raw LLM token counts are still kept per-call on
+// AiUsageRecord below (for cost auditing), but what actually gets deducted from a user is credits,
+// converted from those raw tokens by model (see src/lib/ai/models.ts: creditsForTokens()).
 // ---------------------------------------------------------------------------
 
-model AiTokenBalance {
+model AiCreditBalance {
   id              String   @id @default(cuid())
   userId          String   @unique
   monthlyAllowance Int
   // Copied from the user's plan (SubscriptionPlan.tokenRefillHours) at provisioning time, so a
   // reset can happen without an extra join on every single AI call. Re-copy this whenever a
-  // user's plan actually changes (see the comment on maybeResetTokenBalance in src/lib/tokens.ts).
+  // user's plan actually changes (see the comment on maybeResetCreditBalance in src/lib/tokens.ts).
   refillIntervalHours Int   @default(720)
-  tokensUsed      Int      @default(0)
+  creditsUsed     Int      @default(0)
   periodStart     DateTime @default(now())
   periodEnd       DateTime
   updatedAt       DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@map("ai_token_balances")
+  @@map("ai_credit_balances")
 }
 
 model AiUsageRecord {
@@ -182,6 +190,9 @@ model AiUsageRecord {
   completionTokens Int
   totalTokens   Int
   reservedTokens Int // what was pre-reserved before the call, for reconciliation
+  // How many of the user's credits this call actually cost, per creditsForTokens() in
+  // src/lib/ai/models.ts - this is what moved on AiCreditBalance, not totalTokens itself.
+  creditsCharged Int     @default(0)
   succeeded     Boolean
   errorMessage  String?
   createdAt     DateTime @default(now())

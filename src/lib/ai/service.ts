@@ -1,9 +1,11 @@
 import OpenAI from 'openai'
 import type { AiUsageKind } from '@prisma/client'
+import { AI_MODELS, DEFAULT_MODEL_KEY } from '@/lib/ai/models'
 
 // Single point where the AI provider/model is chosen, so swapping providers later never means
-// hunting through the app for hardcoded model strings. AI_PROVIDER/AI_MODEL come from env
-// (.env.example) and are set by Lumen staff, not end users.
+// hunting through the app for hardcoded model strings. Which provider/model a given call uses now
+// comes from the user's selected model (AiModelConfig, see src/lib/ai/models.ts), keyed to
+// per-provider API keys from env (.env.example), set by Lumen staff, not end users.
 export interface AiCallResult {
   content: string
   promptTokens: number
@@ -15,14 +17,20 @@ export interface AiCallParams {
   kind: AiUsageKind
   systemPrompt: string
   userPrompt: string
+  /** Which of AI_MODELS to generate with - defaults to the free-tier baseline model. */
+  modelKey?: string
   /** Prior website document, included for EDIT-type calls so the AI modifies instead of starting over. */
   existingDocument?: unknown
 }
 
-function getClient() {
-  const provider = process.env.AI_PROVIDER ?? 'openai'
+function getClient(provider: string) {
   if (provider !== 'openai') {
-    throw new Error(`AI_PROVIDER "${provider}" is not wired up yet in src/lib/ai/service.ts`)
+    // Anthropic (Claude Haiku/Sonnet) and Google (Gemini Flash) aren't wired up yet - that needs
+    // their SDKs installed and an API key set per-provider. Until then this throws instead of
+    // silently falling back to a different model than the one the user picked.
+    throw new Error(
+      `AI provider "${provider}" is not wired up yet in src/lib/ai/service.ts - add its SDK and API key to enable this model.`,
+    )
   }
   if (!process.env.AI_API_KEY) {
     throw new Error('AI_API_KEY is not configured - this request cannot be served until Lumen staff set it.')
@@ -38,8 +46,11 @@ const MAX_RETRIES = 2
  * layout-modify) goes through. Runs entirely server-side - callers never see or need the API key.
  */
 export async function callAiProvider(params: AiCallParams): Promise<AiCallResult> {
-  const client = getClient()
-  const model = process.env.AI_MODEL ?? 'gpt-4o-mini'
+  const modelConfig = AI_MODELS[params.modelKey ?? ''] ?? AI_MODELS[DEFAULT_MODEL_KEY]
+  const client = getClient(modelConfig.provider)
+  // process.env.AI_MODEL, if set, overrides the provider-side model string for local testing -
+  // otherwise this uses whatever modelKey resolved to above.
+  const model = process.env.AI_MODEL ?? modelConfig.providerModel
 
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: 'system', content: params.systemPrompt },

@@ -2,7 +2,7 @@ import { db } from '@/lib/db'
 
 /**
  * Runs exactly once per new user, right after NextAuth's adapter creates their row (see the
- * `createUser` event in src/lib/auth.ts). Sets them up on the Free plan with a starting token
+ * `createUser` event in src/lib/auth.ts). Sets them up on the Free plan with a starting credit
  * balance. Everything here is server-only and never driven by a client-supplied value.
  */
 export async function provisionNewUser(userId: string) {
@@ -25,12 +25,12 @@ export async function provisionNewUser(userId: string) {
         renewsAt: periodEnd,
       },
     }),
-    db.aiTokenBalance.create({
+    db.aiCreditBalance.create({
       data: {
         userId,
-        monthlyAllowance: freePlan.monthlyTokens,
+        monthlyAllowance: freePlan.monthlyCredits,
         refillIntervalHours: freePlan.tokenRefillHours,
-        tokensUsed: 0,
+        creditsUsed: 0,
         periodStart: now,
         periodEnd,
       },

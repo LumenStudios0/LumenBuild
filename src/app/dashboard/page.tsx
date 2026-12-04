@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { getTokenSummary } from '@/lib/tokens'
+import { getCreditSummary } from '@/lib/tokens'
 import { CreateWebsiteButton } from './create-website-button'
 import { WebsiteCard } from './website-card'
 
@@ -11,10 +11,10 @@ export default async function DashboardPage() {
   if (!session?.user) redirect('/sign-in')
   const userId = (session.user as { id: string }).id
 
-  const [websites, subscription, tokenSummary] = await Promise.all([
+  const [websites, subscription, creditSummary] = await Promise.all([
     db.website.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' } }),
     db.userSubscription.findUnique({ where: { userId }, include: { plan: true } }),
-    getTokenSummary(userId),
+    getCreditSummary(userId),
   ])
 
   return (
@@ -24,7 +24,7 @@ export default async function DashboardPage() {
           <h1>My Websites</h1>
           <p className="dashboard-plan-line">
             {subscription?.plan.name ?? 'Free'} plan
-            {tokenSummary && ` · ${tokenSummary.tokensRemaining.toLocaleString()} / ${tokenSummary.monthlyAllowance.toLocaleString()} AI tokens left this month`}
+            {creditSummary && ` · ${creditSummary.creditsRemaining.toLocaleString()} / ${creditSummary.monthlyAllowance.toLocaleString()} AI credits left this period`}
           </p>
         </div>
         <CreateWebsiteButton

@@ -34,14 +34,16 @@ export function BuilderWorkspace({
   serverInfo,
   storePackages,
   tebexStoreUrl,
-  tokenSummary,
+  creditSummary,
+  allowedModels,
 }: {
   website: { id: string; name: string; status: string; published: boolean; subdomain: string }
   initialDocument: WebsiteDocument | null
   serverInfo: ServerInfoData | null
   storePackages: StorePackageData[]
   tebexStoreUrl: string | null
-  tokenSummary: { tokensRemaining: number; monthlyAllowance: number } | null
+  creditSummary: { creditsRemaining: number; monthlyAllowance: number } | null
+  allowedModels: Array<{ key: string; label: string }>
 }) {
   const [document, setDocument] = useState<WebsiteDocument | null>(initialDocument)
   const [messages, setMessages] = useState<ChatMessage[]>(
@@ -51,8 +53,9 @@ export function BuilderWorkspace({
   )
   const [prompt, setPrompt] = useState('')
   const [generating, setGenerating] = useState(false)
-  const [tokensRemaining, setTokensRemaining] = useState(tokenSummary?.tokensRemaining ?? null)
-  const [lastCallTokens, setLastCallTokens] = useState<number | null>(null)
+  const [creditsRemaining, setCreditsRemaining] = useState(creditSummary?.creditsRemaining ?? null)
+  const [lastCallCredits, setLastCallCredits] = useState<number | null>(null)
+  const [modelKey, setModelKey] = useState(allowedModels[0]?.key ?? 'gemini-flash-2.5')
   const [previewWidth, setPreviewWidth] = useState<PreviewWidth>('desktop')
   const [published, setPublished] = useState(website.published)
   const [publishing, setPublishing] = useState(false)
@@ -130,22 +133,24 @@ export function BuilderWorkspace({
       const response = await fetch(`/api/websites/${website.id}/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: trimmed, mode }),
+        body: JSON.stringify({ prompt: trimmed, mode, modelKey }),
       })
       const body = await response.json()
 
       if (!response.ok) {
         const message =
-          body.error === 'out_of_tokens'
-            ? `You're out of AI tokens for this month (${body.remaining} left, ~${body.required} needed). Upgrade your plan for more.`
-            : body.error || 'Something went wrong generating your site. Please try again.'
+          body.error === 'out_of_credits'
+            ? `You're out of AI credits for this month (${body.remaining} left, ~${body.required} needed). Upgrade your plan for more.`
+            : body.error === 'model_not_available'
+              ? 'Your plan doesn’t include that AI model.'
+              : body.error || 'Something went wrong generating your site. Please try again.'
         setMessages((prev) => [...prev, { role: 'error', content: message }])
         return
       }
 
       setDocument(body.document)
-      setTokensRemaining(body.tokensRemaining ?? tokensRemaining)
-      setLastCallTokens(body.tokensUsedThisCall ?? null)
+      setCreditsRemaining(body.creditsRemaining ?? creditsRemaining)
+      setLastCallCredits(body.creditsUsedThisCall ?? null)
       setMessages((prev) => [
         ...prev,
         {
@@ -265,6 +270,19 @@ export function BuilderWorkspace({
             </div>
           )}
 
+          {allowedModels.length > 1 && (
+            <div className="builder-model-picker">
+              <label htmlFor="builder-model-select">AI model</label>
+              <select id="builder-model-select" value={modelKey} onChange={(e) => setModelKey(e.target.value)} disabled={generating}>
+                {allowedModels.map((model) => (
+                  <option key={model.key} value={model.key}>
+                    {model.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="builder-chat-input">
             <textarea
               value={prompt}
@@ -285,8 +303,12 @@ export function BuilderWorkspace({
           </div>
 
           <div className="builder-token-usage">
-            {tokensRemaining !== null && <span>{tokensRemaining.toLocaleString()} AI tokens left this month</span>}
-            {lastCallTokens !== null && <span className="builder-token-last">Last request used {lastCallTokens.toLocaleString()} tokens</span>}
+            {creditsRemaining !== null && <span>{creditsRemaining.toLocaleString()} AI credits left this period</span>}
+            {lastCallCredits !== null && (
+              <span className="builder-token-last">
+                Last request used {lastCallCredits.toLocaleString()} credit{lastCallCredits === 1 ? '' : 's'}
+              </span>
+            )}
           </div>
         </aside>
 

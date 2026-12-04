@@ -120,13 +120,19 @@ body {
 .lb-price {
   font-size: 30px;
   font-weight: 800;
-  margin: 10px 0 16px;
+  margin: 10px 0 2px;
   color: var(--vp-c-text-1);
 }
 .lb-price span {
   font-size: 13px;
   font-weight: 400;
   color: var(--vp-c-text-3);
+}
+.lb-pricing-models {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+  margin: 0 0 16px;
 }
 .lb-pricing-card ul {
   list-style: none;
@@ -148,4 +154,29 @@ body {
   left: 0;
   color: var(--vp-c-brand-1);
   font-weight: 700;
+}
+.lb-pricing-cta {
+  display: inline-block;
+  margin-top: 18px;
+  width: 100%;
+  text-align: center;
+  background: var(--vp-c-brand-1);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+.lb-pricing-cta:hover {
+  background: var(--vp-c-brand-2);
+}
+.lb-credits-note {
+  font-size: 13px;
+  color: var(--vp-c-text-3);
+  text-align: center;
+  margin-top: -12px;
 }

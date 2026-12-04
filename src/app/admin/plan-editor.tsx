@@ -1,13 +1,15 @@
 'use client'
 
 import { useState } from 'react'
+import { MODEL_ORDER, AI_MODELS } from '@/lib/ai/models'
 
 interface PlanState {
   id: string
   name: string
   priceCentsMonthly: number
-  monthlyTokens: number
+  monthlyCredits: number
   tokenRefillHours: number
+  allowedModels: string[]
   maxWebsites: number
   active: boolean
 }
@@ -24,8 +26,9 @@ export function PlanEditor({ plan }: { plan: PlanState }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           priceCentsMonthly: values.priceCentsMonthly,
-          monthlyTokens: values.monthlyTokens,
+          monthlyCredits: values.monthlyCredits,
           tokenRefillHours: values.tokenRefillHours,
+          allowedModels: values.allowedModels,
           maxWebsites: values.maxWebsites,
           active: values.active,
         }),
@@ -34,6 +37,15 @@ export function PlanEditor({ plan }: { plan: PlanState }) {
     } catch {
       setStatus('error')
     }
+  }
+
+  function toggleModel(key: string) {
+    setValues((v) => ({
+      ...v,
+      allowedModels: v.allowedModels.includes(key)
+        ? v.allowedModels.filter((m) => m !== key)
+        : [...v.allowedModels, key],
+    }))
   }
 
   return (
@@ -48,20 +60,35 @@ export function PlanEditor({ plan }: { plan: PlanState }) {
         />
       </div>
       <div className="settings-field">
-        <label>Monthly AI tokens</label>
+        <label>Monthly AI credits</label>
         <input
           type="number"
-          value={values.monthlyTokens}
-          onChange={(e) => setValues({ ...values, monthlyTokens: Number(e.target.value || 0) })}
+          value={values.monthlyCredits}
+          onChange={(e) => setValues({ ...values, monthlyCredits: Number(e.target.value || 0) })}
         />
       </div>
       <div className="settings-field">
-        <label>Token refill interval (hours)</label>
+        <label>Credit refill interval (hours)</label>
         <input
           type="number"
           value={values.tokenRefillHours}
           onChange={(e) => setValues({ ...values, tokenRefillHours: Number(e.target.value || 1) })}
         />
+      </div>
+      <div className="settings-field">
+        <label>AI models available on this plan</label>
+        <div className="admin-plan-models">
+          {MODEL_ORDER.map((key) => (
+            <label key={key} className="admin-plan-model-toggle">
+              <input
+                type="checkbox"
+                checked={values.allowedModels.includes(key)}
+                onChange={() => toggleModel(key)}
+              />
+              {AI_MODELS[key].label}
+            </label>
+          ))}
+        </div>
       </div>
       <div className="settings-field">
         <label>Max websites</label>

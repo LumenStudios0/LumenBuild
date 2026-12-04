@@ -542,6 +542,25 @@ button {
   cursor: not-allowed;
 }
 
+.builder-model-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #b6adc5;
+  margin-bottom: 8px;
+}
+
+.builder-model-picker select {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(185, 164, 220, 0.2);
+  color: #efe9f7;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
 .builder-token-usage {
   display: flex;
   flex-direction: column;
@@ -860,6 +879,72 @@ button {
   color: #3fcf8e;
 }
 
+.subscription-plan-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.subscription-plan-featured {
+  border-color: rgba(123, 63, 242, 0.6);
+  box-shadow: 0 0 0 1px rgba(123, 63, 242, 0.3);
+}
+
+.subscription-plan-ribbon {
+  position: absolute;
+  top: 12px;
+  right: -32px;
+  transform: rotate(40deg);
+  background: linear-gradient(90deg, #7b3ff2, #a970ff);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 4px 36px;
+}
+
+.subscription-plan-models {
+  font-size: 12px;
+  color: #c0a3ff;
+  margin-bottom: 10px;
+}
+
+.subscription-plan-models-hint {
+  color: #877d98;
+}
+
+/* ---------- Credit packages (usage page) ---------- */
+
+.credit-packages-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.credit-package-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(185, 164, 220, 0.14);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.credit-package-card h3 {
+  font-size: 15px;
+}
+
+.credit-package-amount {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.credit-package-custom .settings-field {
+  margin-bottom: 0;
+}
+
 /* ---------- Usage table (shared: usage, admin) ---------- */
 
 .usage-table {
@@ -963,6 +1048,20 @@ button {
   font-size: 12px;
   color: #b6adc5;
   margin-bottom: 10px;
+}
+
+.admin-plan-models {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-plan-model-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #b6adc5;
 }
 
 /* ---------- Version history panel ---------- */

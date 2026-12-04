@@ -3,11 +3,15 @@ import { getServerSession } from 'next-auth'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { isValidModelKey } from '@/lib/ai/models'
 
 const bodySchema = z.object({
   priceCentsMonthly: z.number().int().min(0).max(1_000_00),
-  monthlyTokens: z.number().int().min(0),
+  monthlyCredits: z.number().int().min(0),
   tokenRefillHours: z.number().int().min(1).max(24 * 365),
+  allowedModels: z.array(z.string()).refine((models) => models.every(isValidModelKey), {
+    message: 'Unknown AI model key',
+  }),
   maxWebsites: z.number().int().min(0).max(1000),
   active: z.boolean(),
 })

@@ -2,8 +2,9 @@ import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { getTokenSummary } from '@/lib/tokens'
-import { UpgradeButton } from './upgrade-button'
+import { getCreditSummary } from '@/lib/tokens'
+import { parseAllowedModels } from '@/lib/ai/models'
+import { SubscribeButton } from './subscribe-button'
 
 function describeRefillCadence(hours: number): string {
   if (hours % (24 * 30) === 0) return 'resets monthly'
@@ -19,10 +20,10 @@ export default async function SubscriptionPage() {
   if (!session?.user) redirect('/sign-in')
   const userId = (session.user as { id: string }).id
 
-  const [subscription, plans, tokenSummary] = await Promise.all([
+  const [subscription, plans, creditSummary] = await Promise.all([
     db.userSubscription.findUnique({ where: { userId }, include: { plan: true } }),
     db.subscriptionPlan.findMany({ where: { active: true }, orderBy: { priceCentsMonthly: 'asc' } }),
-    getTokenSummary(userId),
+    getCreditSummary(userId),
   ])
 
   return (
@@ -32,13 +33,12 @@ export default async function SubscriptionPage() {
       <section className="settings-section">
         <h2>Current plan: {subscription?.plan.name ?? 'Free'}</h2>
         <p className="settings-section-hint">
-          Beta: upgrades do not charge real money yet. Billing (Stripe) will be enabled after beta - requesting an upgrade now
-          records your interest so Lumen staff can apply it manually.
+          Beta: upgrades do not charge real money yet. Billing will be enabled after beta.
         </p>
-        {tokenSummary && (
+        {creditSummary && (
           <p>
-            {tokenSummary.tokensRemaining.toLocaleString()} / {tokenSummary.monthlyAllowance.toLocaleString()} AI tokens remaining
-            this period ({describeRefillCadence(tokenSummary.refillIntervalHours)}).
+            {creditSummary.creditsRemaining.toLocaleString()} / {creditSummary.monthlyAllowance.toLocaleString()} AI credits remaining
+            this period ({describeRefillCadence(creditSummary.refillIntervalHours)}).
           </p>
         )}
       </section>
@@ -47,27 +47,38 @@ export default async function SubscriptionPage() {
         {plans.map((plan) => {
           const features = Array.isArray(plan.features) ? (plan.features as string[]) : []
           const isCurrent = subscription?.plan.id === plan.id
+          const models = parseAllowedModels(plan.allowedModels)
+          const featured = plan.tier === 'ULTRA'
           return (
-            <section key={plan.id} className={`settings-section subscription-plan-card${isCurrent ? ' subscription-plan-current' : ''}`}>
+            <section
+              key={plan.id}
+              className={`settings-section subscription-plan-card${isCurrent ? ' subscription-plan-current' : ''}${featured ? ' subscription-plan-featured' : ''}`}
+            >
+              {featured && <div className="subscription-plan-ribbon">Most powerful</div>}
               <h2>
                 {plan.name} {isCurrent && <span className="subscription-current-badge">Current</span>}
               </h2>
               <p className="subscription-price">
                 {plan.priceCentsMonthly === 0 ? 'Free' : `$${(plan.priceCentsMonthly / 100).toFixed(2)}/mo`}
               </p>
+              <p className="subscription-plan-models">
+                {models.length > 1 ? 'AI models: ' : 'AI model: '}
+                {models.map((m) => m.label).join(models.length > 1 ? ' + ' : '')}
+                {models.length > 1 && <span className="subscription-plan-models-hint"> (switch any time)</span>}
+              </p>
               <ul className="subscription-feature-list">
                 {features.length > 0 ? (
                   features.map((feature, i) => <li key={i}>{feature}</li>)
                 ) : (
                   <>
-                    <li>{plan.monthlyTokens.toLocaleString()} AI tokens / month</li>
+                    <li>{plan.monthlyCredits.toLocaleString()} AI credits / month</li>
                     <li>
                       {plan.maxWebsites} website{plan.maxWebsites === 1 ? '' : 's'}
                     </li>
                   </>
                 )}
               </ul>
-              {!isCurrent && <UpgradeButton planId={plan.id} planName={plan.name} />}
+              {!isCurrent && <SubscribeButton label={`Subscribe to ${plan.name}`} />}
             </section>
           )
         })}

@@ -4,29 +4,33 @@ import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import {
-  assertTokensAvailable,
+  assertCreditsAvailable,
   settleUsage,
-  estimateTokenCost,
-  InsufficientTokensError,
-  getTokenSummary,
+  estimateCreditCost,
+  InsufficientCreditsError,
+  getCreditSummary,
 } from '@/lib/tokens'
 import { assertUserNotRateLimited, acquireGlobalSlot } from '@/lib/rate-limit'
 import { callAiProvider, WEBSITE_GENERATION_SYSTEM_PROMPT, WEBSITE_EDIT_SYSTEM_PROMPT } from '@/lib/ai/service'
+import { DEFAULT_MODEL_KEY, isValidModelKey, parseAllowedModels } from '@/lib/ai/models'
 
 const bodySchema = z.object({
   prompt: z.string().min(1).max(8000),
   // Present for an edit of an already-generated site; absent for the first generation.
   mode: z.enum(['generate', 'edit']).default('generate'),
+  // Which AI model to generate with - validated below against what the user's plan actually allows,
+  // never trusted outright just because the client sent it.
+  modelKey: z.string().optional(),
 })
 
 /**
- * This route implements the exact 8-step flow from the spec's AI token system section:
- * 1. Verify account (session). 2. Verify subscription (implicit via token balance row).
- * 3. Check remaining tokens. 4. Reserve/estimate usage. 5. Call the AI provider.
+ * This route implements the exact 8-step flow from the spec's AI credit system section:
+ * 1. Verify account (session). 2. Verify subscription (implicit via credit balance row).
+ * 3. Check remaining credits. 4. Reserve/estimate usage. 5. Call the AI provider.
  * 6. Read back actual usage. 7. Deduct it. 8. Save the result as a new website version.
  *
- * Every check reads from the database - nothing here ever trusts a token count, plan, or
- * ownership claim the client sends in the request body.
+ * Every check reads from the database - nothing here ever trusts a credit count, plan, model
+ * choice, or ownership claim the client sends in the request body.
  */
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
@@ -42,7 +46,21 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  const { prompt, mode } = parsed.data
+  const { prompt, mode, modelKey: requestedModelKey } = parsed.data
+
+  // Which models this user's plan actually unlocks (e.g. Free is Gemini-Flash-only; Pro can switch
+  // between Gemini Flash and Claude Haiku; Ultimate/Ultra get every model). A request for a model
+  // the plan doesn't include is rejected outright, never silently downgraded or upgraded.
+  const subscription = await db.userSubscription.findUnique({ where: { userId }, include: { plan: true } })
+  const allowedModels = parseAllowedModels(subscription?.plan.allowedModels)
+  const allowedKeys = allowedModels.map((m) => m.key)
+  const modelKey = requestedModelKey && isValidModelKey(requestedModelKey) ? requestedModelKey : DEFAULT_MODEL_KEY
+  if (!allowedKeys.includes(modelKey)) {
+    return NextResponse.json(
+      { error: 'model_not_available', message: 'Your plan doesn’t include this AI model.', allowedModels: allowedKeys },
+      { status: 403 },
+    )
+  }
 
   try {
     await assertUserNotRateLimited(userId)
@@ -51,14 +69,14 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   }
 
   const kind = mode === 'edit' ? 'EDIT' : 'GENERATE'
-  const estimated = estimateTokenCost(kind, prompt.length)
+  const estimated = estimateCreditCost(kind, prompt.length, modelKey)
 
   try {
-    await assertTokensAvailable(userId, estimated)
+    await assertCreditsAvailable(userId, estimated)
   } catch (error) {
-    if (error instanceof InsufficientTokensError) {
+    if (error instanceof InsufficientCreditsError) {
       return NextResponse.json(
-        { error: 'out_of_tokens', remaining: error.remaining, required: error.required },
+        { error: 'out_of_credits', remaining: error.remaining, required: error.required },
         { status: 402 },
       )
     }
@@ -75,6 +93,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       kind,
       systemPrompt: mode === 'edit' ? WEBSITE_EDIT_SYSTEM_PROMPT : WEBSITE_GENERATION_SYSTEM_PROMPT,
       userPrompt: prompt,
+      modelKey,
       existingDocument: mode === 'edit' ? website.currentVersion?.content : undefined,
     })
   } catch (error) {
@@ -85,7 +104,8 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       websiteId: website.id,
       kind,
       provider: process.env.AI_PROVIDER ?? 'openai',
-      model: process.env.AI_MODEL ?? 'unknown',
+      model: process.env.AI_MODEL ?? modelKey,
+      modelKey,
       promptTokens: 0,
       completionTokens: 0,
       reservedTokens: estimated,
@@ -112,6 +132,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       kind,
       provider: process.env.AI_PROVIDER ?? 'openai',
       model: aiResult.model,
+      modelKey,
       promptTokens: aiResult.promptTokens,
       completionTokens: aiResult.completionTokens,
       reservedTokens: estimated,
@@ -136,26 +157,28 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     data: { currentVersionId: version.id, status: 'READY' },
   })
 
-  await settleUsage({
+  const { creditsCharged } = await settleUsage({
     userId,
     websiteId: website.id,
     kind,
     provider: process.env.AI_PROVIDER ?? 'openai',
     model: aiResult.model,
+    modelKey,
     promptTokens: aiResult.promptTokens,
     completionTokens: aiResult.completionTokens,
     reservedTokens: estimated,
     succeeded: true,
   })
 
-  const tokenSummary = await getTokenSummary(userId)
+  const creditSummary = await getCreditSummary(userId)
 
   return NextResponse.json({
     versionId: version.id,
     document,
     // Real, settled numbers from this call - never the earlier estimate - so the builder's chat
-    // panel can show honest token usage per spec Step 7 ("token usage for the current operation").
-    tokensUsedThisCall: aiResult.promptTokens + aiResult.completionTokens,
-    tokensRemaining: tokenSummary?.tokensRemaining ?? null,
+    // panel can show honest credit usage per spec Step 7 ("credit usage for the current operation").
+    creditsUsedThisCall: creditsCharged,
+    creditsRemaining: creditSummary?.creditsRemaining ?? null,
+    modelUsed: modelKey,
   })
 }

@@ -2,7 +2,8 @@ import { getServerSession } from 'next-auth'
 import { notFound, redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { getTokenSummary } from '@/lib/tokens'
+import { getCreditSummary } from '@/lib/tokens'
+import { parseAllowedModels } from '@/lib/ai/models'
 import { BuilderWorkspace } from './builder-workspace'
 import type { WebsiteDocument } from '@/lib/site-renderer'
 
@@ -25,7 +26,14 @@ export default async function BuilderPage({ params }: { params: { id: string } }
   })
   if (!website) notFound()
 
-  const tokenSummary = await getTokenSummary(userId)
+  const [creditSummary, subscription] = await Promise.all([
+    getCreditSummary(userId),
+    db.userSubscription.findUnique({ where: { userId }, include: { plan: true } }),
+  ])
+  const allowedModels = parseAllowedModels(subscription?.plan.allowedModels).map((m) => ({
+    key: m.key,
+    label: m.label,
+  }))
 
   return (
     <BuilderWorkspace
@@ -60,7 +68,8 @@ export default async function BuilderPage({ params }: { params: { id: string } }
         tebexPackageId: pkg.tebexPackageId,
       }))}
       tebexStoreUrl={website.tebexIntegration?.storeUrl ?? null}
-      tokenSummary={tokenSummary}
+      creditSummary={creditSummary}
+      allowedModels={allowedModels}
     />
   )
 }

@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { getTokenSummary } from '@/lib/tokens'
+import { getCreditSummary } from '@/lib/tokens'
 import { AccountActions } from './account-actions'
 
 export default async function AccountPage() {
@@ -10,10 +10,10 @@ export default async function AccountPage() {
   if (!session?.user) redirect('/sign-in')
   const userId = (session.user as { id: string }).id
 
-  const [user, subscription, tokenSummary, websiteCount] = await Promise.all([
+  const [user, subscription, creditSummary, websiteCount] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, include: { accounts: { select: { provider: true } } } }),
     db.userSubscription.findUnique({ where: { userId }, include: { plan: true } }),
-    getTokenSummary(userId),
+    getCreditSummary(userId),
     db.website.count({ where: { userId } }),
   ])
   if (!user) redirect('/sign-in')
@@ -49,9 +49,9 @@ export default async function AccountPage() {
       <section className="settings-section">
         <h2>Subscription &amp; usage</h2>
         <p>{subscription?.plan.name ?? 'Free'} plan · {websiteCount} website{websiteCount === 1 ? '' : 's'}</p>
-        {tokenSummary && (
+        {creditSummary && (
           <p className="settings-section-hint">
-            {tokenSummary.tokensRemaining.toLocaleString()} / {tokenSummary.monthlyAllowance.toLocaleString()} AI tokens remaining
+            {creditSummary.creditsRemaining.toLocaleString()} / {creditSummary.monthlyAllowance.toLocaleString()} AI credits remaining
           </p>
         )}
       </section>

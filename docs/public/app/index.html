@@ -204,11 +204,15 @@
     background: var(--accent); color: #07060b; font-size: 10.5px; font-weight: 800;
     padding: 3px 10px; border-radius: 20px; letter-spacing: 0.02em;
   }
-  .plan-price { font-size: 26px; font-weight: 800; margin: 10px 0 14px; }
+  .plan-price { font-size: 26px; font-weight: 800; margin: 10px 0 4px; }
   .plan-price span { font-size: 12px; font-weight: 400; color: var(--text-faint); }
+  .plan-models { font-size: 12px; color: var(--accent); margin-bottom: 14px; }
   .plan-card ul { list-style: none; padding: 0; font-size: 12.5px; color: var(--text-muted); margin: 0 0 16px; display: flex; flex-direction: column; gap: 7px; }
   .plan-card ul li { padding-left: 20px; position: relative; }
   .plan-card ul li::before { content: '✓'; position: absolute; left: 0; color: var(--success); font-weight: 700; }
+  .credit-pkg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .credit-pkg-card { background: var(--bg-elv); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .credit-pkg-price { font-size: 16px; font-weight: 700; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
   th { color: var(--text-faint); font-weight: 600; }
@@ -556,19 +560,23 @@ function subscriptionView() {
   const plans = [
     {
       name: 'Free', price: '$0', current: true,
-      perks: ['25,000 AI tokens / month', '1 website', '500 MB storage', 'Tebex integration'],
+      models: 'Gemini Flash 2.5',
+      perks: ['3 AI credits / month', 'Gemini Flash 2.5 AI model', '1 website', '500 MB storage', 'Tebex integration'],
     },
     {
       name: 'Pro', price: '$4.99', current: false,
-      perks: ['300,000 AI tokens / month', '5 GB storage', 'Custom domain', 'Remove Lumen branding', 'Priority AI generation'],
+      models: 'Gemini Flash 2.5 + Claude Haiku (switch any time)',
+      perks: ['30 AI credits / month', 'Switch between Gemini Flash 2.5 and Claude Haiku any time', '5 GB storage', 'Custom domain', 'Remove Lumen branding', 'Priority AI generation'],
     },
     {
       name: 'Ultimate', price: '$9.99', current: false,
-      perks: ['1,000,000 AI tokens / month', 'Multiple websites', 'Unlimited storage, fair use', 'Website analytics'],
+      models: 'Claude Sonnet + Claude Haiku + Gemini Flash 2.5',
+      perks: ['100 AI credits / month', 'Claude Sonnet, Claude Haiku and Gemini Flash 2.5 - pick any model', 'Multiple websites', 'Unlimited storage, fair use', 'Website analytics'],
     },
     {
       name: 'Ultra', price: '$40', current: false, featured: true,
-      perks: ['2,000,000 AI tokens, resetting every 4 hours', 'Multiple websites', 'Highest-priority AI queue', 'Dedicated Discord support channel', 'Priority 1:1 onboarding'],
+      models: 'Claude Sonnet + Claude Haiku + Gemini Flash 2.5',
+      perks: ['200 AI credits, resetting every 4 hours', 'Claude Sonnet, Claude Haiku and Gemini Flash 2.5 - pick any model', 'Multiple websites', 'Highest-priority AI queue', 'Dedicated Discord support channel', 'Priority 1:1 onboarding'],
     },
   ];
   return `
@@ -580,26 +588,52 @@ function subscriptionView() {
           ${p.featured ? '<div class="plan-featured-ribbon">Most powerful</div>' : ''}
           <h3>${p.name}</h3>
           <div class="plan-price">${p.price}<span>/mo</span></div>
+          <div class="plan-models">${p.models}</div>
           <ul>${p.perks.map((perk) => `<li>${perk}</li>`).join('')}</ul>
-          ${p.current ? '<span class="badge success">Current plan</span>' : `<button class="save-btn" data-upgrade="${p.name}">Request upgrade</button>`}
+          ${p.current ? '<span class="badge success">Current plan</span>' : `<button class="save-btn" data-subscribe="${p.name}">Subscribe now</button>`}
         </div>`).join('')}
     </div>`;
 }
 
 function usageView() {
   const rows = [
-    ['Generate', '1,240 tokens', 'Success', '2 hours ago'],
-    ['Edit', '430 tokens', 'Success', '1 day ago'],
-    ['Generate', '980 tokens', 'Success', '2 days ago'],
+    ['Generate', 'Gemini Flash 2.5', '1 credit', 'Success', '2 hours ago'],
+    ['Edit', 'Gemini Flash 2.5', '1 credit', 'Success', '1 day ago'],
+    ['Generate', 'Gemini Flash 2.5', '1 credit', 'Success', '2 days ago'],
+  ];
+  const packages = [
+    { credits: 50, price: '$5.00' },
+    { credits: 120, price: '$10.00' },
+    { credits: 300, price: '$20.00' },
+    { credits: 750, price: '$45.00' },
+    { credits: 2000, price: '$100.00' },
+    { credits: 5000, price: '$200.00' },
   ];
   return `
     <div class="page-title">Usage &amp; Credits</div>
-    <div class="page-sub">22,350 / 25,000 tokens remaining this month.</div>
+    <div class="page-sub">2 / 3 AI credits remaining this month. Every AI action costs at least 1 credit - stronger models (Claude Haiku, Claude Sonnet) burn credits faster than Gemini Flash 2.5 for the same request.</div>
     <div class="card-box">
+      <h3 style="margin:0 0 10px;font-size:14px;">Buy extra credits</h3>
+      <div class="credit-pkg-grid">
+        ${packages.map((p) => `
+          <div class="credit-pkg-card">
+            <strong>${p.credits.toLocaleString()} credits</strong>
+            <div class="credit-pkg-price">${p.price}</div>
+            <button class="save-btn" data-buy-credits="${p.credits}">Buy</button>
+          </div>`).join('')}
+        <div class="credit-pkg-card credit-pkg-custom">
+          <strong>Custom amount</strong>
+          <div class="field" style="margin:6px 0;"><label for="custom-credit-usd">Amount (USD)</label><input id="custom-credit-usd" type="number" min="5" step="1" value="5" /></div>
+          <div class="credit-pkg-price" id="custom-credit-estimate">$5 minimum</div>
+          <button class="save-btn" id="buy-custom-credits">Buy credits</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-box" style="margin-top:14px;">
       <div class="table-scroll">
       <table>
-        <thead><tr><th scope="col">Type</th><th scope="col">Tokens</th><th scope="col">Status</th><th scope="col">When</th></tr></thead>
-        <tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><span class="badge success">${r[2]}</span></td><td>${r[3]}</td></tr>`).join('')}</tbody>
+        <thead><tr><th scope="col">Type</th><th scope="col">Model</th><th scope="col">Credits</th><th scope="col">Status</th><th scope="col">When</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class="badge success">${r[3]}</span></td><td>${r[4]}</td></tr>`).join('')}</tbody>
       </table>
       </div>
     </div>`;
@@ -665,9 +699,24 @@ function bindShell() {
       if (name) { site.name = name; saveState(); render(); }
     };
   });
-  document.querySelectorAll('[data-upgrade]').forEach((btn) => {
-    btn.onclick = () => toast(`Upgrade request to ${btn.dataset.upgrade} sent — staff will follow up (beta: no real charge).`);
+  document.querySelectorAll('[data-subscribe]').forEach((btn) => {
+    btn.onclick = () => alert('This feature is still being worked on, try again soon.');
   });
+  document.querySelectorAll('[data-buy-credits]').forEach((btn) => {
+    btn.onclick = () => alert('This feature is still being worked on, try again soon.');
+  });
+  const buyCustom = document.getElementById('buy-custom-credits');
+  if (buyCustom) buyCustom.onclick = () => alert('This feature is still being worked on, try again soon.');
+  const customUsd = document.getElementById('custom-credit-usd');
+  const customEstimate = document.getElementById('custom-credit-estimate');
+  if (customUsd && customEstimate) {
+    const updateEstimate = () => {
+      const amount = Number(customUsd.value) || 0;
+      customEstimate.textContent = amount < 5 ? '$5 minimum' : `≈ ${Math.floor(amount / 0.10).toLocaleString()} credits`;
+    };
+    customUsd.oninput = updateEstimate;
+    updateEstimate();
+  }
   const signout = document.getElementById('signout-btn');
   if (signout) signout.onclick = () => setState({ signedIn: false, view: 'dashboard' });
 

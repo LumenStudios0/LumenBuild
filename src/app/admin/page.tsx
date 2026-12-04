@@ -25,7 +25,7 @@ export default async function AdminPage() {
     }),
     db.subscriptionPlan.findMany({ orderBy: { priceCentsMonthly: 'asc' } }),
     db.systemLog.findMany({ orderBy: { createdAt: 'desc' }, take: 40 }),
-    db.aiUsageRecord.aggregate({ _sum: { totalTokens: true }, _count: { id: true } }),
+    db.aiUsageRecord.aggregate({ _sum: { totalTokens: true, creditsCharged: true }, _count: { id: true } }),
   ])
 
   return (
@@ -36,7 +36,8 @@ export default async function AdminPage() {
         <h2>Overview</h2>
         <p>
           {users.length} users shown · {usageAggregate._count.id.toLocaleString()} total AI requests ·{' '}
-          {(usageAggregate._sum.totalTokens ?? 0).toLocaleString()} total tokens used
+          {(usageAggregate._sum.creditsCharged ?? 0).toLocaleString()} total credits used (
+          {(usageAggregate._sum.totalTokens ?? 0).toLocaleString()} raw tokens)
         </p>
       </section>
 
@@ -53,8 +54,9 @@ export default async function AdminPage() {
                 id: plan.id,
                 name: plan.name,
                 priceCentsMonthly: plan.priceCentsMonthly,
-                monthlyTokens: plan.monthlyTokens,
+                monthlyCredits: plan.monthlyCredits,
                 tokenRefillHours: plan.tokenRefillHours,
+                allowedModels: Array.isArray(plan.allowedModels) ? (plan.allowedModels as string[]) : [],
                 maxWebsites: plan.maxWebsites,
                 active: plan.active,
               }}
@@ -71,7 +73,7 @@ export default async function AdminPage() {
               <th>User</th>
               <th>Plan</th>
               <th>Websites</th>
-              <th>Tokens used</th>
+              <th>Credits used</th>
               <th>Status</th>
               <th></th>
             </tr>
@@ -86,7 +88,7 @@ export default async function AdminPage() {
                   email: u.email,
                   planName: u.subscription?.plan.name ?? '—',
                   websiteCount: u._count.websites,
-                  tokensUsed: u.tokenBalance?.tokensUsed ?? 0,
+                  tokensUsed: u.tokenBalance?.creditsUsed ?? 0,
                   disabled: u.disabled,
                   isAdmin: u.isAdmin,
                 }}

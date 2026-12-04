@@ -41,51 +41,61 @@ features:
 <div class="lb-pricing-card">
   <h3>Free</h3>
   <p class="lb-price">$0<span>/mo</span></p>
+  <p class="lb-pricing-models">Gemini Flash 2.5</p>
   <ul>
-    <li>25,000 AI tokens / month</li>
+    <li>3 AI credits / month</li>
     <li>1 website</li>
     <li>500 MB storage</li>
     <li>Tebex integration</li>
   </ul>
+  <a class="lb-pricing-cta" href="/app/" target="_self">Get started</a>
 </div>
 
 <div class="lb-pricing-card">
   <h3>Pro</h3>
   <p class="lb-price">$4.99<span>/mo</span></p>
+  <p class="lb-pricing-models">Gemini Flash 2.5 + Claude Haiku (switch any time)</p>
   <ul>
-    <li>300,000 AI tokens / month</li>
+    <li>30 AI credits / month</li>
     <li>5 GB storage</li>
     <li>Custom domain</li>
     <li>Remove Lumen branding</li>
     <li>Priority AI generation</li>
   </ul>
+  <button class="lb-pricing-cta" onclick="alert('This feature is still being worked on, try again soon.')">Subscribe now</button>
 </div>
 
 <div class="lb-pricing-card">
   <h3>Ultimate</h3>
   <p class="lb-price">$9.99<span>/mo</span></p>
+  <p class="lb-pricing-models">Claude Sonnet + Claude Haiku + Gemini Flash 2.5</p>
   <ul>
-    <li>1,000,000 AI tokens / month</li>
+    <li>100 AI credits / month</li>
     <li>Multiple websites</li>
     <li>Unlimited storage, fair use</li>
     <li>Website analytics</li>
   </ul>
+  <button class="lb-pricing-cta" onclick="alert('This feature is still being worked on, try again soon.')">Subscribe now</button>
 </div>
 
 <div class="lb-pricing-card lb-pricing-featured">
   <div class="lb-pricing-ribbon">Most powerful</div>
   <h3>Ultra</h3>
   <p class="lb-price">$40<span>/mo</span></p>
+  <p class="lb-pricing-models">Claude Sonnet + Claude Haiku + Gemini Flash 2.5</p>
   <ul>
-    <li>2,000,000 AI tokens, resetting every 4 hours</li>
+    <li>200 AI credits, resetting every 4 hours</li>
     <li>Multiple websites</li>
     <li>Highest-priority AI generation queue</li>
     <li>Dedicated Discord support channel</li>
     <li>Priority 1:1 onboarding with Lumen Studios</li>
   </ul>
+  <button class="lb-pricing-cta" onclick="alert('This feature is still being worked on, try again soon.')">Subscribe now</button>
 </div>
 
 </div>
+
+<p class="lb-credits-note">All AI generation costs credits - at least 1 per action, more on stronger models. 1,000,000 of the old token allowance converts to 100 new credits; see <a href="/app/?view=usage" target="_self">Usage &amp; Credits</a> to buy extra credits in six sizes, or a custom amount ($5 minimum).</p>
 
 Upgrades during the beta are handled by Lumen Studios staff directly — no card is ever charged automatically.
 
