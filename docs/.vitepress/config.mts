@@ -14,7 +14,6 @@ export default defineConfig({
       { text: 'Lumen Studios', link: 'https://lumenstudio.fyi' },
     ],
     sidebar: [],
-    socialLinks: [{ icon: 'github', link: 'https://github.com/LumenStudios0/LumenBuild' }],
     footer: {
       message: 'Part of Lumen Studios.',
       copyright: `© ${new Date().getFullYear()} Lumen Studios`,

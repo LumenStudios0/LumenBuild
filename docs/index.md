@@ -9,8 +9,8 @@ hero:
       text: Log In
       link: /app/
     - theme: alt
-      text: GitHub
-      link: https://github.com/LumenStudios0/LumenBuild
+      text: Subscriptions
+      link: /app/?view=subscription
 features:
   - title: Describe, don't design
     details: Tell it about your server — the gamemode, the vibe, the plugins — and it drafts a site for you to refine through a normal chat.

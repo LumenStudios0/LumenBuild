@@ -260,8 +260,14 @@ function defaultState() {
 
 let state = loadState();
 function loadState() {
-  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
-  return defaultState();
+  let loaded;
+  try { const raw = localStorage.getItem(STORAGE_KEY); loaded = raw ? JSON.parse(raw) : defaultState(); } catch (e) { loaded = defaultState(); }
+  // A link like /app/?view=subscription should land straight on that page (used by the homepage's
+  // "Subscriptions" button), overriding whatever view was last open.
+  const requestedView = new URLSearchParams(location.search).get('view');
+  const validViews = ['dashboard', 'subscription', 'usage', 'account', 'admin'];
+  if (requestedView && validViews.includes(requestedView)) loaded.view = requestedView;
+  return loaded;
 }
 function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
 function setState(patch) { Object.assign(state, patch); saveState(); render(); }
