@@ -63,9 +63,14 @@ export default async function SubscriptionPage() {
                 {plan.priceCentsMonthly === 0 ? 'Free' : `$${(plan.priceCentsMonthly / 100).toFixed(2)}/mo`}
               </p>
               <p className="subscription-plan-models">
-                {models.length > 1 ? 'AI models: ' : 'AI model: '}
-                {models.map((m) => m.label).join(models.length > 1 ? ' + ' : '')}
-                {plan.tier === 'ULTRA' && ' + our most powerful model yet, coming soon'}
+                {plan.tier === 'ULTRA' ? (
+                  'All models + Our most powerful model'
+                ) : (
+                  <>
+                    {models.length > 1 ? 'AI models: ' : 'AI model: '}
+                    {models.map((m) => m.label).join(models.length > 1 ? ' + ' : '')}
+                  </>
+                )}
                 {models.length > 1 && <span className="subscription-plan-models-hint"> (switch any time)</span>}
               </p>
               <ul className="subscription-feature-list">

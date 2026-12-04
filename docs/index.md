@@ -84,7 +84,7 @@ features:
   <div class="lb-pricing-ribbon">Most powerful</div>
   <h3>Ultra</h3>
   <p class="lb-price">$40<span>/mo</span></p>
-  <p class="lb-pricing-models">Claude Sonnet + Claude Haiku + Gemini Flash 2.5 + our most powerful model yet, coming soon</p>
+  <p class="lb-pricing-models">All models + Our most powerful model</p>
   <ul>
     <li>200 AI credits, resetting every 4 hours</li>
     <li>Up to 5 websites</li>
