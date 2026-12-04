@@ -602,12 +602,12 @@ function usageView() {
     ['Generate', 'Gemini Flash 2.5', '1 credit', 'Success', '2 days ago'],
   ];
   const packages = [
-    { credits: 50, price: '$5.00' },
-    { credits: 120, price: '$10.00' },
-    { credits: 300, price: '$20.00' },
-    { credits: 750, price: '$45.00' },
-    { credits: 2000, price: '$100.00' },
-    { credits: 5000, price: '$200.00' },
+    { credits: 45, price: '$5.00' },
+    { credits: 108, price: '$10.00' },
+    { credits: 270, price: '$20.00' },
+    { credits: 675, price: '$45.00' },
+    { credits: 1800, price: '$100.00' },
+    { credits: 4500, price: '$200.00' },
   ];
   return `
     <div class="page-title">Usage &amp; Credits</div>
@@ -708,12 +708,12 @@ function bindShell() {
       Ultra: 'https://buy.stripe.com/test_aFa28s15Uf1ga3FgWW9R602',
     },
     credits: {
-      '50': 'https://buy.stripe.com/test_aFafZicOCbP46RtcGG9R603',
-      '120': 'https://buy.stripe.com/test_4gM3cw9Cq9GW0t5gWW9R604',
-      '300': 'https://buy.stripe.com/test_dRm28s5mabP4ejV2229R605',
-      '750': 'https://buy.stripe.com/test_14AbJ24i66uK0t5bCC9R606',
-      '2000': 'https://buy.stripe.com/test_14A5kEeWKbP4cbNayy9R607',
-      '5000': 'https://buy.stripe.com/test_3cIfZi01Q4mCcbNfSS9R608',
+      '45': 'https://buy.stripe.com/test_aFafZicOCbP46RtcGG9R603',
+      '108': 'https://buy.stripe.com/test_4gM3cw9Cq9GW0t5gWW9R604',
+      '270': 'https://buy.stripe.com/test_dRm28s5mabP4ejV2229R605',
+      '675': 'https://buy.stripe.com/test_14AbJ24i66uK0t5bCC9R606',
+      '1800': 'https://buy.stripe.com/test_14A5kEeWKbP4cbNayy9R607',
+      '4500': 'https://buy.stripe.com/test_3cIfZi01Q4mCcbNfSS9R608',
     },
     customCredits: 'https://buy.stripe.com/test_6oU3cw29Y1aqa3F0XY9R609',
   };
@@ -732,7 +732,7 @@ function bindShell() {
   if (customUsd && customEstimate) {
     const updateEstimate = () => {
       const amount = Number(customUsd.value) || 0;
-      customEstimate.textContent = amount < 5 ? '$5 minimum' : `≈ ${Math.floor(amount / 0.10).toLocaleString()} credits`;
+      customEstimate.textContent = amount < 5 ? '$5 minimum' : `≈ ${Math.floor(amount / 0.11).toLocaleString()} credits`;
     };
     customUsd.oninput = updateEstimate;
     updateEstimate();

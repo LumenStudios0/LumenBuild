@@ -7,12 +7,12 @@ import { CREDIT_PACKAGES } from '@/lib/credit-packages'
 
 // TEST MODE: Stripe test-mode payment links, one per package. Swap for live links when billing is approved.
 const CREDIT_PACKAGE_TEST_LINKS: Record<number, string> = {
-  50: 'https://buy.stripe.com/test_aFafZicOCbP46RtcGG9R603',
-  120: 'https://buy.stripe.com/test_4gM3cw9Cq9GW0t5gWW9R604',
-  300: 'https://buy.stripe.com/test_dRm28s5mabP4ejV2229R605',
-  750: 'https://buy.stripe.com/test_14AbJ24i66uK0t5bCC9R606',
-  2000: 'https://buy.stripe.com/test_14A5kEeWKbP4cbNayy9R607',
-  5000: 'https://buy.stripe.com/test_3cIfZi01Q4mCcbNfSS9R608',
+  45: 'https://buy.stripe.com/test_aFafZicOCbP46RtcGG9R603',
+  108: 'https://buy.stripe.com/test_4gM3cw9Cq9GW0t5gWW9R604',
+  270: 'https://buy.stripe.com/test_dRm28s5mabP4ejV2229R605',
+  745: 'https://buy.stripe.com/test_14AbJ24i66uK0t5bCC9R606',
+  1800: 'https://buy.stripe.com/test_14A5kEeWKbP4cbNayy9R607',
+  4500: 'https://buy.stripe.com/test_3cIfZi01Q4mCcbNfSS9R608',
 }
 import { BuyCreditsButton } from './buy-credits-button'
 import { CustomCreditAmount } from './custom-credit-amount'

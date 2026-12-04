@@ -8,18 +8,18 @@ export interface CreditPackage {
   priceCents: number
 }
 
-// Priced at roughly a dime a credit, with a small discount at the bigger sizes.
+// Priced at roughly 11 cents a credit, with a small discount at the bigger sizes.
 export const CREDIT_PACKAGES: CreditPackage[] = [
-  { id: 'credits-50', credits: 50, priceCents: 500 },
-  { id: 'credits-120', credits: 120, priceCents: 1000 },
-  { id: 'credits-300', credits: 300, priceCents: 2000 },
-  { id: 'credits-750', credits: 750, priceCents: 4500 },
-  { id: 'credits-2000', credits: 2000, priceCents: 10000 },
-  { id: 'credits-5000', credits: 5000, priceCents: 20000 },
+  { id: 'credits-45', credits: 45, priceCents: 500 },
+  { id: 'credits-108', credits: 108, priceCents: 1000 },
+  { id: 'credits-270', credits: 270, priceCents: 2000 },
+  { id: 'credits-675', credits: 675, priceCents: 4500 },
+  { id: 'credits-1800', credits: 1800, priceCents: 10000 },
+  { id: 'credits-4500', credits: 4500, priceCents: 20000 },
 ]
 
 export const CUSTOM_CREDIT_MIN_CENTS = 500 // $5 minimum
-export const CUSTOM_CREDIT_RATE_CENTS_PER_CREDIT = 10 // same ~10c/credit rate as the packages above
+export const CUSTOM_CREDIT_RATE_CENTS_PER_CREDIT = 11 // same ~11c/credit rate as the packages above
 
 export function creditsForCustomAmountCents(amountCents: number): number {
   return Math.floor(amountCents / CUSTOM_CREDIT_RATE_CENTS_PER_CREDIT)
