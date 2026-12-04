@@ -16,9 +16,28 @@ export interface WebsiteSection {
   props?: Record<string, unknown>
 }
 
+/** A free-positioned element on the editor canvas. Positions are in px on a 1200px-wide canvas. */
+export interface CanvasElement {
+  id: string
+  kind: 'heading' | 'text' | 'button' | 'image' | 'box'
+  x: number
+  y: number
+  width: number
+  height: number
+  text?: string
+  href?: string
+  src?: string
+}
+
+export const CANVAS_WIDTH = 1200
+
 export interface WebsiteDocument {
   theme?: WebsiteTheme
   sections?: WebsiteSection[]
+  /** Free-form elements placed by the manual editor. Rendered after the sections, on a canvas. */
+  elements?: CanvasElement[]
+  /** Height in px of the free-form canvas. Only used when `elements` is present. */
+  canvasHeight?: number
   /** Optional short note from an edit call explaining what changed - not part of the rendered page. */
   changeSummary?: string
 }
@@ -198,16 +217,45 @@ function renderSection(section: WebsiteSection, ctx: RenderContext): string {
   }
 }
 
+function renderElement(el: CanvasElement, primary: string): string {
+  const box = `left:${Number(el.x) || 0}px;top:${Number(el.y) || 0}px;width:${Number(el.width) || 0}px;height:${Number(el.height) || 0}px`
+  const text = escapeHtml(el.text ?? '')
+  switch (el.kind) {
+    case 'heading':
+      return `<h2 class="lb-el" style="${box};font-size:${Math.max(16, Math.round((Number(el.height) || 40) * 0.6))}px;margin:0">${text}</h2>`
+    case 'text':
+      return `<p class="lb-el" style="${box};margin:0">${text}</p>`
+    case 'button':
+      return `<a class="lb-el lb-btn" style="${box};display:flex;align-items:center;justify-content:center;margin:0;background:${primary}" href="${escapeHtml(el.href || '#')}">${text}</a>`
+    case 'image':
+      return el.src ? `<img class="lb-el" style="${box};object-fit:cover" src="${escapeHtml(el.src)}" alt="" />` : ''
+    case 'box':
+      return `<div class="lb-el lb-box" style="${box}"></div>`
+    default:
+      return ''
+  }
+}
+
 export function renderWebsiteHtml(document: WebsiteDocument | null | undefined, ctx: RenderContext = {}): string {
   const theme = document?.theme ?? {}
   const sections = Array.isArray(document?.sections) ? document!.sections! : []
+  const elements = Array.isArray(document?.elements) ? document!.elements! : []
   const primary = theme.primaryColor || '#7b3ff2'
   const background = theme.backgroundColor || '#07060b'
   const font = theme.font || '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
 
-  const body = sections.length
+  let body = sections.length
     ? sections.map((section) => renderSection(section, ctx)).join('\n')
-    : '<section class="lb-section lb-empty"><p>Describe your server in the chat to generate this site.</p></section>'
+    : elements.length
+      ? ''
+      : '<section class="lb-section lb-empty"><p>Describe your server in the chat to generate this site.</p></section>'
+
+  if (elements.length) {
+    const height = Math.max(200, Number(document?.canvasHeight) || 800)
+    body += `\n<div class="lb-canvas" style="position:relative;width:100%;max-width:${CANVAS_WIDTH}px;height:${height}px;margin:0 auto">${elements
+      .map((el) => renderElement(el, primary))
+      .join('')}</div>`
+  }
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -240,6 +288,9 @@ export function renderWebsiteHtml(document: WebsiteDocument | null | undefined, 
   summary { cursor: pointer; font-weight: 600; }
   .lb-footer { padding: 24px; text-align: center; font-size: 13px; color: rgba(245,240,255,0.5); border-top: 1px solid rgba(255,255,255,0.08); }
   .lb-empty { text-align: center; padding: 120px 24px; color: rgba(245,240,255,0.5); }
+  .lb-el { position: absolute; box-sizing: border-box; overflow: hidden; }
+  .lb-box { border: 1px dashed rgba(255,255,255,0.15); border-radius: 10px; }
+  @media (max-width: 720px) { .lb-canvas { max-width: 100%; } }
 </style>
 </head>
 <body>

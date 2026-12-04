@@ -41,14 +41,31 @@ export const AI_MODELS: Record<string, AiModelConfig> = {
     provider: 'anthropic',
     providerModel: 'claude-sonnet-5',
     tokensPerCredit: Math.round(10_000 / 10), // ~10x the credit cost of Gemini Flash for the same tokens
-    description: 'The most capable model LumenBuild offers. Burns credits fastest.',
+    description: 'Strong reasoning and edits. Burns credits fast.',
+  },
+  'claude-opus': {
+    key: 'claude-opus',
+    label: 'Claude Opus 5.5',
+    provider: 'anthropic',
+    providerModel: 'claude-opus-5-5',
+    tokensPerCredit: Math.round(10_000 / 20), // ~20x the credit cost of Gemini Flash for the same tokens
+    description: 'Our top Claude model. Burns credits fastest.',
+  },
+  'gemini-hydrogen': {
+    key: 'gemini-hydrogen',
+    label: 'Gemini 4 Hydrogen',
+    provider: 'google',
+    // Unverified: confirm this exact API model string in Google AI Studio before going live.
+    providerModel: 'gemini-4-hydrogen',
+    tokensPerCredit: Math.round(10_000 / 5), // ~5x the credit cost of Gemini Flash for the same tokens
+    description: 'Google\'s newest and most capable Gemini model.',
   },
 }
 
 export const DEFAULT_MODEL_KEY = 'gemini-flash-2.5'
 
 /** Ordered cheapest-to-most-powerful, so "and all the ones below" is just an array slice. */
-export const MODEL_ORDER = ['gemini-flash-2.5', 'claude-haiku', 'claude-sonnet']
+export const MODEL_ORDER = ['gemini-flash-2.5', 'claude-haiku', 'gemini-hydrogen', 'claude-sonnet', 'claude-opus']
 
 export function isValidModelKey(key: string): key is keyof typeof AI_MODELS {
   return key in AI_MODELS

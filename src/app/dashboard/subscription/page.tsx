@@ -71,7 +71,7 @@ export default async function SubscriptionPage() {
               </p>
               <p className="subscription-plan-models">
                 {plan.tier === 'ULTRA' ? (
-                  'All models + Our most powerful model'
+                  'All models + Claude Opus 5.5'
                 ) : (
                   <>
                     {models.length > 1 ? 'AI models: ' : 'AI model: '}

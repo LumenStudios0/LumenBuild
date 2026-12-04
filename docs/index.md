@@ -84,7 +84,7 @@ features:
   <div class="lb-pricing-ribbon">Most powerful</div>
   <h3>Ultra</h3>
   <p class="lb-price">$40<span>/mo</span></p>
-  <p class="lb-pricing-models">All models + Our most powerful model</p>
+  <p class="lb-pricing-models">All models + Claude Opus 5.5</p>
   <ul>
     <li>200 AI credits, resetting every 4 hours</li>
     <li>Up to 5 websites</li>

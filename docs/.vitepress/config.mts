@@ -9,6 +9,7 @@ export default defineConfig({
   cleanUrls: true,
   appearance: 'dark',
   themeConfig: {
+    logo: '/logo.png',
     nav: [
       { text: 'Overview', link: '/' },
       { text: 'Lumen Studios', link: 'https://lumenstudio.fyi' },

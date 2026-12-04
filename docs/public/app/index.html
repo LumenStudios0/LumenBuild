@@ -101,6 +101,7 @@
   }
   .sidebar-logo { font-size: 16px; font-weight: 800; padding: 0 8px 20px; }
   .sidebar-logo span { color: var(--brand); }
+  .brand-logo { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 8px; }
   .sidebar nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
   .sidebar nav button {
     text-align: left;
@@ -457,7 +458,7 @@ function loginView() {
   return `
   <div class="login-screen">
     <div class="login-card">
-      <div class="login-logo">Lumen<span>Build</span></div>
+      <div class="login-logo"><img src="../logo.png" alt="LumenBuild" class="brand-logo" />Lumen<span>Build</span></div>
       <p class="sub">Build your Minecraft server website with AI.</p>
       <button class="oauth-btn" id="btn-google">Continue with Google</button>
       <button class="oauth-btn" id="btn-discord">Continue with Discord</button>
@@ -480,7 +481,7 @@ function sidebarHtml(active) {
   ];
   return `
   <div class="sidebar">
-    <div class="sidebar-logo">Lumen<span>Build</span></div>
+    <div class="sidebar-logo"><img src="../logo.png" alt="LumenBuild" class="brand-logo" />Lumen<span>Build</span></div>
     <nav aria-label="Main">
       ${items.map(([key, label]) => `<button data-view="${key}" class="${active === key ? 'active' : ''}" ${active === key ? 'aria-current="page"' : ''}>${label}</button>`).join('')}
     </nav>
@@ -575,8 +576,8 @@ function subscriptionView() {
     },
     {
       name: 'Ultra', price: '$40', current: false, featured: true,
-      models: 'All models + Our most powerful model',
-      perks: ['200 AI credits, resetting every 4 hours', 'Claude Sonnet, Claude Haiku and Gemini Flash 2.5 - pick any model', 'Up to 5 websites', 'Custom domain', 'Highest-priority AI queue', 'Dedicated Discord support channel', 'Priority 1:1 onboarding'],
+      models: 'All models + Claude Opus 5.5',
+      perks: ['200 AI credits, resetting every 4 hours', 'All models: Claude Opus 5.5, Claude Sonnet, Claude Haiku, Gemini 4 Hydrogen and Gemini Flash 2.5', 'Up to 5 websites', 'Custom domain', 'Highest-priority AI queue', 'Dedicated Discord support channel', 'Priority 1:1 onboarding'],
     },
   ];
   return `

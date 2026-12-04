@@ -142,6 +142,17 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     return NextResponse.json({ error: 'Website generation returned an invalid result - please try again.' }, { status: 502 })
   }
 
+  // Keep the person's manual layout: if an AI edit dropped the free-form elements, restore them from
+  // the version it started from so a text change never silently undoes a moved button.
+  if (mode === 'edit' && document && typeof document === 'object') {
+    const prior = website.currentVersion?.content as { elements?: unknown; canvasHeight?: unknown } | null
+    const next = document as { elements?: unknown; canvasHeight?: unknown }
+    if (Array.isArray(prior?.elements) && prior.elements.length > 0 && !Array.isArray(next.elements)) {
+      next.elements = prior.elements
+      if (prior.canvasHeight !== undefined && next.canvasHeight === undefined) next.canvasHeight = prior.canvasHeight
+    }
+  }
+
   const version = await db.websiteVersion.create({
     data: {
       websiteId: website.id,
