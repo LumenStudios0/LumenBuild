@@ -6,6 +6,9 @@ hero:
   tagline: Describe your server. Get a live site. Built by Lumen Studios.
   actions:
     - theme: brand
+      text: Try the live demo
+      link: /demo/
+    - theme: alt
       text: See what's built so far
       link: /status
     - theme: alt
