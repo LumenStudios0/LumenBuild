@@ -1,0 +1,146 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { z } from 'zod'
+import { authOptions } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { assertTokensAvailable, settleUsage, estimateTokenCost, InsufficientTokensError } from '@/lib/tokens'
+import { assertUserNotRateLimited, acquireGlobalSlot } from '@/lib/rate-limit'
+import { callAiProvider, WEBSITE_GENERATION_SYSTEM_PROMPT, WEBSITE_EDIT_SYSTEM_PROMPT } from '@/lib/ai/service'
+
+const bodySchema = z.object({
+  prompt: z.string().min(1).max(8000),
+  // Present for an edit of an already-generated site; absent for the first generation.
+  mode: z.enum(['generate', 'edit']).default('generate'),
+})
+
+/**
+ * This route implements the exact 8-step flow from the spec's AI token system section:
+ * 1. Verify account (session). 2. Verify subscription (implicit via token balance row).
+ * 3. Check remaining tokens. 4. Reserve/estimate usage. 5. Call the AI provider.
+ * 6. Read back actual usage. 7. Deduct it. 8. Save the result as a new website version.
+ *
+ * Every check reads from the database - nothing here ever trusts a token count, plan, or
+ * ownership claim the client sends in the request body.
+ */
+export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  const session = await getServerSession(authOptions)
+  if (!session?.user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  const userId = (session.user as { id: string }).id
+
+  // Ownership check: a user can only ever generate/edit their own websites.
+  const website = await db.website.findFirst({
+    where: { id: params.id, userId },
+    include: { currentVersion: true },
+  })
+  if (!website) return NextResponse.json({ error: 'Website not found' }, { status: 404 })
+
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  const { prompt, mode } = parsed.data
+
+  try {
+    await assertUserNotRateLimited(userId)
+  } catch (error) {
+    return NextResponse.json({ error: (error as Error).message }, { status: 429 })
+  }
+
+  const kind = mode === 'edit' ? 'EDIT' : 'GENERATE'
+  const estimated = estimateTokenCost(kind, prompt.length)
+
+  try {
+    await assertTokensAvailable(userId, estimated)
+  } catch (error) {
+    if (error instanceof InsufficientTokensError) {
+      return NextResponse.json(
+        { error: 'out_of_tokens', remaining: error.remaining, required: error.required },
+        { status: 402 },
+      )
+    }
+    throw error
+  }
+
+  await db.website.update({ where: { id: website.id }, data: { status: 'GENERATING' } })
+
+  let slot: Awaited<ReturnType<typeof acquireGlobalSlot>> | null = null
+  let aiResult
+  try {
+    slot = await acquireGlobalSlot()
+    aiResult = await callAiProvider({
+      kind,
+      systemPrompt: mode === 'edit' ? WEBSITE_EDIT_SYSTEM_PROMPT : WEBSITE_GENERATION_SYSTEM_PROMPT,
+      userPrompt: prompt,
+      existingDocument: mode === 'edit' ? website.currentVersion?.content : undefined,
+    })
+  } catch (error) {
+    await slot?.release()
+    await db.website.update({ where: { id: website.id }, data: { status: 'FAILED' } })
+    await settleUsage({
+      userId,
+      websiteId: website.id,
+      kind,
+      provider: process.env.AI_PROVIDER ?? 'openai',
+      model: process.env.AI_MODEL ?? 'unknown',
+      promptTokens: 0,
+      completionTokens: 0,
+      reservedTokens: estimated,
+      succeeded: false,
+      errorMessage: error instanceof Error ? error.message : 'Unknown AI provider error',
+    })
+    const status = (error as { status?: number })?.status
+    return NextResponse.json(
+      { error: 'Website generation failed - please try again.' },
+      { status: status === 429 ? 429 : 502 },
+    )
+  }
+  await slot.release()
+  slot = null
+
+  let document: unknown
+  try {
+    document = JSON.parse(aiResult.content)
+  } catch {
+    await db.website.update({ where: { id: website.id }, data: { status: 'FAILED' } })
+    await settleUsage({
+      userId,
+      websiteId: website.id,
+      kind,
+      provider: process.env.AI_PROVIDER ?? 'openai',
+      model: aiResult.model,
+      promptTokens: aiResult.promptTokens,
+      completionTokens: aiResult.completionTokens,
+      reservedTokens: estimated,
+      succeeded: false,
+      errorMessage: 'AI provider returned non-JSON content',
+    })
+    return NextResponse.json({ error: 'Website generation returned an invalid result - please try again.' }, { status: 502 })
+  }
+
+  const version = await db.websiteVersion.create({
+    data: {
+      websiteId: website.id,
+      label: mode === 'edit' ? 'Edit' : 'Initial generation',
+      content: document as object,
+      createdBy: kind,
+      prompt,
+    },
+  })
+
+  await db.website.update({
+    where: { id: website.id },
+    data: { currentVersionId: version.id, status: 'READY' },
+  })
+
+  await settleUsage({
+    userId,
+    websiteId: website.id,
+    kind,
+    provider: process.env.AI_PROVIDER ?? 'openai',
+    model: aiResult.model,
+    promptTokens: aiResult.promptTokens,
+    completionTokens: aiResult.completionTokens,
+    reservedTokens: estimated,
+    succeeded: true,
+  })
+
+  return NextResponse.json({ versionId: version.id, document })
+}

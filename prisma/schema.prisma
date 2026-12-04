@@ -1,0 +1,434 @@
+// LumenBuild database schema.
+// Covers: users, OAuth accounts, subscription plans, user subscriptions, AI token balances,
+// AI usage records, website projects/versions/assets/settings, custom domains, store packages,
+// Tebex integration, payment integration status, admin roles, system logs.
+//
+// Run `npm run db:generate` then `npm run db:migrate` once DATABASE_URL is set (see .env.example).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Auth (NextAuth-compatible shape, extended with our own fields)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // true only for Lumen staff; checked server-side on every admin route, never trusted from the client
+  isAdmin Boolean @default(false)
+  // set true to block sign-in / API usage without deleting the account or its data
+  disabled      Boolean   @default(false)
+  disabledAt    DateTime?
+  disabledReason String?
+
+  accounts Account[]
+  sessions Session[]
+
+  subscription   UserSubscription?
+  tokenBalance   AiTokenBalance?
+  aiUsageRecords AiUsageRecord[]
+  websites       Website[]
+  systemLogs     SystemLog[]
+  adminActions   AdminActionLog[] @relation("AdminActor")
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String // "google" | "discord"
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Subscription plans (admin-configurable - never hardcode limits in application code)
+// ---------------------------------------------------------------------------
+
+enum PlanTier {
+  FREE
+  PRO
+  ULTIMATE
+}
+
+model SubscriptionPlan {
+  id                 String   @id @default(cuid())
+  tier                PlanTier @unique
+  name               String
+  priceCentsMonthly  Int // 0 for Free; informational until real billing is wired up
+  monthlyTokens      Int
+  maxWebsites        Int
+  storageBytesLimit  BigInt // use a very large number to represent "unlimited, fair-use"
+  removesLumenBranding Boolean @default(false)
+  customDomainAllowed  Boolean @default(false)
+  priorityGeneration   Boolean @default(false)
+  analyticsEnabled     Boolean @default(false)
+  features          Json // free-form list of marketing feature strings, for display only
+  active            Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+
+  subscriptions UserSubscription[]
+
+  @@map("subscription_plans")
+}
+
+model UserSubscription {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  planId    String
+  // Beta: no real billing yet. This records intent/status without moving money.
+  status    SubscriptionStatus @default(ACTIVE)
+  startedAt DateTime @default(now())
+  renewsAt  DateTime? // next monthly token reset date
+  cancelAtPeriodEnd Boolean @default(false)
+
+  // Populated once Stripe is wired up; null during beta.
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+
+  user User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@map("user_subscriptions")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  BETA_PLACEHOLDER
+}
+
+// ---------------------------------------------------------------------------
+// AI token metering - balances are only ever changed server-side (see src/lib/tokens.ts)
+// ---------------------------------------------------------------------------
+
+model AiTokenBalance {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  monthlyAllowance Int
+  tokensUsed      Int      @default(0)
+  periodStart     DateTime @default(now())
+  periodEnd       DateTime
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ai_token_balances")
+}
+
+model AiUsageRecord {
+  id            String   @id @default(cuid())
+  userId        String
+  websiteId     String?
+  kind          AiUsageKind
+  provider      String // e.g. "openai", kept generic so the provider is swappable
+  model         String
+  promptTokens  Int
+  completionTokens Int
+  totalTokens   Int
+  reservedTokens Int // what was pre-reserved before the call, for reconciliation
+  succeeded     Boolean
+  errorMessage  String?
+  createdAt     DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  website Website? @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("ai_usage_records")
+}
+
+enum AiUsageKind {
+  GENERATE
+  EDIT
+  SECTION_GENERATE
+  CONTENT_REWRITE
+  LAYOUT_MODIFY
+}
+
+// ---------------------------------------------------------------------------
+// Website projects
+// ---------------------------------------------------------------------------
+
+model Website {
+  id          String        @id @default(cuid())
+  userId      String
+  name        String
+  subdomain   String        @unique // e.g. "servername" -> servername.lumenwebsite.com
+  status      WebsiteStatus @default(DRAFT)
+  published   Boolean       @default(false)
+  publishedAt DateTime?
+  thumbnailUrl String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Structured Minecraft server info (section 7 of the spec), kept separate from free-form content
+  serverInfo WebsiteServerInfo?
+
+  currentVersionId String?  @unique
+  currentVersion   WebsiteVersion? @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+  versions         WebsiteVersion[] @relation("AllVersions")
+
+  assets      WebsiteAsset[]
+  settings    WebsiteSettings?
+  domains     CustomDomain[]
+  storePackages StorePackage[]
+  tebexIntegration TebexIntegration?
+  aiUsageRecords AiUsageRecord[]
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("websites")
+}
+
+enum WebsiteStatus {
+  DRAFT
+  GENERATING
+  READY
+  PUBLISHED
+  UNPUBLISHED
+  FAILED
+}
+
+model WebsiteServerInfo {
+  id            String  @id @default(cuid())
+  websiteId     String  @unique
+  serverName    String?
+  javaIp        String?
+  bedrockIp     String?
+  port          Int?
+  description   String?
+  version       String?
+  serverType    String?
+  logoUrl       String?
+  discordInvite String?
+  votingLinks   Json? // array of { siteName, url }
+  staff         Json? // array of { name, role, imageUrl }
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@map("website_server_info")
+}
+
+// Each AI generation/edit produces a new immutable version, enabling undo/redo and rollback.
+model WebsiteVersion {
+  id         String   @id @default(cuid())
+  websiteId  String
+  label      String? // e.g. "Initial generation", "Darker hero section"
+  content    Json // full structured website document (sections, theme, copy, config)
+  createdBy  AiUsageKind?
+  prompt     String? @db.Text
+  createdAt  DateTime @default(now())
+
+  website       Website  @relation("AllVersions", fields: [websiteId], references: [id], onDelete: Cascade)
+  currentForWebsite Website? @relation("CurrentVersion")
+
+  @@index([websiteId, createdAt])
+  @@map("website_versions")
+}
+
+model WebsiteAsset {
+  id         String   @id @default(cuid())
+  websiteId  String
+  kind       AssetKind
+  url        String
+  sizeBytes  Int
+  mimeType   String
+  createdAt  DateTime @default(now())
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@map("website_assets")
+}
+
+enum AssetKind {
+  IMAGE
+  LOGO
+  UPLOAD
+}
+
+model WebsiteSettings {
+  id               String  @id @default(cuid())
+  websiteId        String  @unique
+  theme            Json? // colors, fonts, radii, spacing overrides
+  showLumenBranding Boolean @default(true) // forced true on Free plan regardless of this value
+  seoTitle         String?
+  seoDescription   String?
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@map("website_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Custom domains (Pro/Ultimate)
+// ---------------------------------------------------------------------------
+
+model CustomDomain {
+  id               String      @id @default(cuid())
+  websiteId        String
+  domain           String      @unique
+  verificationToken String
+  verified         Boolean     @default(false)
+  verifiedAt       DateTime?
+  sslStatus        SslStatus   @default(PENDING)
+  createdAt        DateTime    @default(now())
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@map("custom_domains")
+}
+
+enum SslStatus {
+  PENDING
+  ISSUED
+  FAILED
+}
+
+// ---------------------------------------------------------------------------
+// Store packages + Tebex + payment integration status (section 8, 16)
+// ---------------------------------------------------------------------------
+
+model StorePackage {
+  id          String   @id @default(cuid())
+  websiteId   String
+  name        String
+  description String?  @db.Text
+  priceCents  Int
+  imageUrl    String?
+  category    String?
+  featured    Boolean  @default(false)
+  visible     Boolean  @default(true)
+  tebexPackageId String? // links to a package already configured in the owner's Tebex store
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@map("store_packages")
+}
+
+model TebexIntegration {
+  id         String   @id @default(cuid())
+  websiteId  String   @unique
+  storeUrl   String
+  connected  Boolean  @default(false)
+  lastCheckedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@map("tebex_integrations")
+}
+
+// Tracks the state of payment systems per user, independent of any one website. Nothing here
+// ever stores a card/bank number - see src/lib/payments.ts for the beta-only placeholder logic.
+model PaymentIntegrationStatus {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  billingMode BillingMode @default(BETA_PLACEHOLDER)
+  stripeConnectAccountId String? // for future server-owner marketplace payouts
+  payoutsEnabled Boolean @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@map("payment_integration_statuses")
+}
+
+enum BillingMode {
+  BETA_PLACEHOLDER
+  STRIPE_BILLING_LIVE
+}
+
+// ---------------------------------------------------------------------------
+// Admin + system logs (sections 18, 21)
+// ---------------------------------------------------------------------------
+
+model AdminActionLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String
+  targetType String?
+  targetId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  admin User @relation("AdminActor", fields: [adminId], references: [id])
+
+  @@map("admin_action_logs")
+}
+
+model SystemLog {
+  id        String    @id @default(cuid())
+  userId    String?
+  category  LogCategory
+  message   String
+  metadata  Json?
+  createdAt DateTime  @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([category, createdAt])
+  @@map("system_logs")
+}
+
+enum LogCategory {
+  AUTH
+  WEBSITE_CREATE
+  WEBSITE_EDIT
+  AI_GENERATION
+  AI_TOKEN_USAGE
+  API_FAILURE
+  RATE_LIMIT
+  PUBLISHING
+  DOMAIN_VERIFICATION
+  STORAGE
+  SUBSCRIPTION_CHANGE
+  ADMIN_ACTION
+}
