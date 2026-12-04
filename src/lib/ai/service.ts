@@ -86,13 +86,16 @@ export const WEBSITE_GENERATION_SYSTEM_PROMPT = `You are Lumen Build's website g
 Output strict JSON only, matching this shape:
 {
   "theme": { "primaryColor": string, "backgroundColor": string, "font": string },
-  "sections": [ { "type": string, "props": object } ]
+  "sections": [ { "type": string, "props": object } ],
+  "changeSummary": string
 }
 
-Valid section types: "hero", "serverInfo", "serverStatus", "store", "voting", "staff", "discord", "footer", and any other clearly-named type the request calls for. Only include a section if the user's request or server description actually supports it - do not pad the output with sections the user didn't ask for and has no content for.
+Valid section types: "nav", "hero", "serverInfo", "serverStatus", "store", "voting", "staff", "discord", "faq", "footer", and any other clearly-named type the request calls for. Only include a section if the user's request or server description actually supports it - do not pad the output with sections the user didn't ask for and has no content for.
 
-Never invent a server IP, Discord invite, or store URL the user did not provide - leave those fields empty/null rather than fabricating them.`
+Never invent a server IP, Discord invite, or store URL the user did not provide - leave those fields empty/null rather than fabricating them.
+
+"changeSummary" is a short (one sentence) plain-English note describing what you built, shown to the user in the chat - e.g. "Built a hero, server status, and store section with a purple/black theme."`
 
 export const WEBSITE_EDIT_SYSTEM_PROMPT = `You are Lumen Build's website editing engine. You are given the website's current structured JSON document and an edit instruction. Return the complete, updated JSON document in the same shape, with ONLY the requested change applied - preserve every section, color, and piece of copy the user did not ask to change.
 
-Output strict JSON only, in the same shape the input document uses.`
+Output strict JSON only, in the same shape the input document uses, plus a "changeSummary" field: a short (one sentence) plain-English note describing specifically what you changed - e.g. "Changed the theme to purple and black, and enlarged the hero section." Never describe a change you didn't actually make.`

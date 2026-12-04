@@ -3,7 +3,13 @@ import { getServerSession } from 'next-auth'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { assertTokensAvailable, settleUsage, estimateTokenCost, InsufficientTokensError } from '@/lib/tokens'
+import {
+  assertTokensAvailable,
+  settleUsage,
+  estimateTokenCost,
+  InsufficientTokensError,
+  getTokenSummary,
+} from '@/lib/tokens'
 import { assertUserNotRateLimited, acquireGlobalSlot } from '@/lib/rate-limit'
 import { callAiProvider, WEBSITE_GENERATION_SYSTEM_PROMPT, WEBSITE_EDIT_SYSTEM_PROMPT } from '@/lib/ai/service'
 
@@ -142,5 +148,14 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     succeeded: true,
   })
 
-  return NextResponse.json({ versionId: version.id, document })
+  const tokenSummary = await getTokenSummary(userId)
+
+  return NextResponse.json({
+    versionId: version.id,
+    document,
+    // Real, settled numbers from this call - never the earlier estimate - so the builder's chat
+    // panel can show honest token usage per spec Step 7 ("token usage for the current operation").
+    tokensUsedThisCall: aiResult.promptTokens + aiResult.completionTokens,
+    tokensRemaining: tokenSummary?.tokensRemaining ?? null,
+  })
 }

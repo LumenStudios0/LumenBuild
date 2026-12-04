@@ -338,3 +338,243 @@ button {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ---------- Builder workspace (spec Step 7) ---------- */
+
+.builder {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.builder-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-bottom: 1px solid rgba(185, 164, 220, 0.14);
+  background: #0a0810;
+  flex-shrink: 0;
+}
+
+.builder-topbar-left,
+.builder-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.builder-back {
+  color: #b6adc5 !important;
+  font-size: 13px;
+}
+
+.builder-site-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.builder-save-status {
+  font-size: 12px;
+  color: #877d98;
+}
+
+.builder-topbar-btn {
+  background: #150f20;
+  border: 1px solid rgba(185, 164, 220, 0.18);
+  color: #f5f0ff;
+  padding: 7px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.builder-topbar-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.builder-publish-btn {
+  background: #7b3ff2;
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.builder-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.builder-chat {
+  width: 340px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(185, 164, 220, 0.14);
+  background: #0a0810;
+  padding: 16px;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.builder-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.builder-chat-msg {
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.builder-chat-user {
+  background: rgba(123, 63, 242, 0.18);
+  align-self: flex-end;
+  max-width: 85%;
+}
+
+.builder-chat-assistant {
+  background: rgba(255, 255, 255, 0.04);
+  color: #d8d2e6;
+  max-width: 90%;
+}
+
+.builder-chat-pending {
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.builder-chat-error {
+  background: rgba(242, 85, 107, 0.12);
+  color: #ff8a9a;
+  border: 1px solid rgba(242, 85, 107, 0.3);
+}
+
+.builder-examples {
+  font-size: 12px;
+  color: #877d98;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.builder-example-btn {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(185, 164, 220, 0.12);
+  color: #b6adc5;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.builder-example-btn:hover {
+  border-color: rgba(123, 63, 242, 0.4);
+  color: #f5f0ff;
+}
+
+.builder-chat-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.builder-chat-input textarea {
+  background: #110d19;
+  border: 1px solid rgba(185, 164, 220, 0.2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #f5f0ff;
+  font-size: 13px;
+  resize: none;
+  font-family: inherit;
+}
+
+.builder-chat-input textarea:focus {
+  outline: none;
+  border-color: #7b3ff2;
+}
+
+.builder-chat-input button {
+  background: #7b3ff2;
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.builder-chat-input button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.builder-token-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: #877d98;
+}
+
+.builder-token-last {
+  color: #655d73;
+}
+
+.builder-preview-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #050409;
+  min-width: 0;
+}
+
+.builder-preview-controls {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(185, 164, 220, 0.1);
+}
+
+.builder-preview-toggle {
+  background: transparent;
+  border: 1px solid rgba(185, 164, 220, 0.18);
+  color: #b6adc5;
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.builder-preview-toggle-active {
+  background: rgba(123, 63, 242, 0.18);
+  border-color: #7b3ff2;
+  color: #f5f0ff;
+}
+
+.builder-preview-frame-wrap {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+  overflow: auto;
+}
+
+.builder-preview-frame {
+  height: 100%;
+  min-height: 600px;
+  border: 1px solid rgba(185, 164, 220, 0.14);
+  border-radius: 10px;
+  background: #fff;
+  transition: width 0.25s ease;
+}

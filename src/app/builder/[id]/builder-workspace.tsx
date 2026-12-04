@@ -1,0 +1,211 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import {
+  renderWebsiteHtml,
+  type WebsiteDocument,
+  type ServerInfoData,
+  type StorePackageData,
+} from '@/lib/site-renderer'
+
+interface ChatMessage {
+  role: 'user' | 'assistant' | 'error'
+  content: string
+}
+
+type PreviewWidth = 'desktop' | 'tablet' | 'mobile'
+
+const PREVIEW_WIDTHS: Record<PreviewWidth, string> = {
+  desktop: '100%',
+  tablet: '768px',
+  mobile: '390px',
+}
+
+const EXAMPLE_PROMPTS = [
+  'Create a professional Minecraft survival server website with a dark theme, green accents, a large hero section, server status, staff team, voting links, and a store.',
+  'Make a skyblock server site with a blue and white theme, a store, and a Discord section.',
+  'Build a simple factions server website with a hero, server status, and voting links - no store yet.',
+]
+
+export function BuilderWorkspace({
+  website,
+  initialDocument,
+  serverInfo,
+  storePackages,
+  tebexStoreUrl,
+  tokenSummary,
+}: {
+  website: { id: string; name: string; status: string; published: boolean }
+  initialDocument: WebsiteDocument | null
+  serverInfo: ServerInfoData | null
+  storePackages: StorePackageData[]
+  tebexStoreUrl: string | null
+  tokenSummary: { tokensRemaining: number; monthlyAllowance: number } | null
+}) {
+  const [document, setDocument] = useState<WebsiteDocument | null>(initialDocument)
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    initialDocument
+      ? [{ role: 'assistant', content: 'This site is already generated. Describe a change and I’ll update it.' }]
+      : [{ role: 'assistant', content: 'Describe your Minecraft server and I’ll build a site for it.' }],
+  )
+  const [prompt, setPrompt] = useState('')
+  const [generating, setGenerating] = useState(false)
+  const [tokensRemaining, setTokensRemaining] = useState(tokenSummary?.tokensRemaining ?? null)
+  const [lastCallTokens, setLastCallTokens] = useState<number | null>(null)
+  const [previewWidth, setPreviewWidth] = useState<PreviewWidth>('desktop')
+
+  async function handleSubmit() {
+    const trimmed = prompt.trim()
+    if (!trimmed || generating) return
+
+    const mode = document ? 'edit' : 'generate'
+    setMessages((prev) => [...prev, { role: 'user', content: trimmed }])
+    setPrompt('')
+    setGenerating(true)
+
+    try {
+      const response = await fetch(`/api/websites/${website.id}/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: trimmed, mode }),
+      })
+      const body = await response.json()
+
+      if (!response.ok) {
+        const message =
+          body.error === 'out_of_tokens'
+            ? `You're out of AI tokens for this month (${body.remaining} left, ~${body.required} needed). Upgrade your plan for more.`
+            : body.error || 'Something went wrong generating your site. Please try again.'
+        setMessages((prev) => [...prev, { role: 'error', content: message }])
+        return
+      }
+
+      setDocument(body.document)
+      setTokensRemaining(body.tokensRemaining ?? tokensRemaining)
+      setLastCallTokens(body.tokensUsedThisCall ?? null)
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: body.document?.changeSummary || (mode === 'generate' ? 'Generated your site.' : 'Updated your site.'),
+        },
+      ])
+    } catch {
+      setMessages((prev) => [...prev, { role: 'error', content: 'Network error - please try again.' }])
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  const previewSrcDoc = renderWebsiteHtml(document, {
+    storePackages,
+    tebexStoreUrl,
+    serverInfo,
+  })
+
+  return (
+    <div className="builder">
+      <header className="builder-topbar">
+        <div className="builder-topbar-left">
+          <Link href="/dashboard" className="builder-back">
+            ← Dashboard
+          </Link>
+          <span className="builder-site-name">{website.name}</span>
+          <span className="builder-save-status">
+            {generating ? 'Generating…' : document ? 'All changes saved' : 'Not generated yet'}
+          </span>
+        </div>
+        <div className="builder-topbar-right">
+          <button type="button" className="builder-topbar-btn" disabled title="Version history isn't built yet">
+            Undo
+          </button>
+          <button type="button" className="builder-topbar-btn" disabled title="Version history isn't built yet">
+            Redo
+          </button>
+          <button
+            type="button"
+            className="builder-topbar-btn builder-publish-btn"
+            disabled
+            title="Publishing (a real public URL + hosting) isn't built yet"
+          >
+            Publish
+          </button>
+        </div>
+      </header>
+
+      <div className="builder-body">
+        <aside className="builder-chat">
+          <div className="builder-chat-messages">
+            {messages.map((message, index) => (
+              <div key={index} className={`builder-chat-msg builder-chat-${message.role}`}>
+                {message.content}
+              </div>
+            ))}
+            {generating && <div className="builder-chat-msg builder-chat-assistant builder-chat-pending">Working on it…</div>}
+          </div>
+
+          {!document && (
+            <div className="builder-examples">
+              <p>Try:</p>
+              {EXAMPLE_PROMPTS.map((example) => (
+                <button key={example} type="button" onClick={() => setPrompt(example)} className="builder-example-btn">
+                  {example}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="builder-chat-input">
+            <textarea
+              value={prompt}
+              onChange={(event) => setPrompt(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault()
+                  handleSubmit()
+                }
+              }}
+              placeholder={document ? 'Describe a change…' : 'Describe your Minecraft server website…'}
+              disabled={generating}
+              rows={3}
+            />
+            <button type="button" onClick={handleSubmit} disabled={generating || !prompt.trim()}>
+              {generating ? 'Generating…' : document ? 'Update' : 'Generate'}
+            </button>
+          </div>
+
+          <div className="builder-token-usage">
+            {tokensRemaining !== null && <span>{tokensRemaining.toLocaleString()} AI tokens left this month</span>}
+            {lastCallTokens !== null && <span className="builder-token-last">Last request used {lastCallTokens.toLocaleString()} tokens</span>}
+          </div>
+        </aside>
+
+        <main className="builder-preview-pane">
+          <div className="builder-preview-controls">
+            {(['desktop', 'tablet', 'mobile'] as PreviewWidth[]).map((width) => (
+              <button
+                key={width}
+                type="button"
+                className={`builder-preview-toggle${previewWidth === width ? ' builder-preview-toggle-active' : ''}`}
+                onClick={() => setPreviewWidth(width)}
+              >
+                {width[0].toUpperCase() + width.slice(1)}
+              </button>
+            ))}
+          </div>
+          <div className="builder-preview-frame-wrap">
+            <iframe
+              key={JSON.stringify(document)}
+              title="Website preview"
+              srcDoc={previewSrcDoc}
+              style={{ width: PREVIEW_WIDTHS[previewWidth] }}
+              className="builder-preview-frame"
+              sandbox="allow-same-origin"
+            />
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
