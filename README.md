@@ -31,7 +31,9 @@ UI. The architecture above is designed to support all of them without rework.
 
 1. `cp .env.example .env` and fill in: a Postgres `DATABASE_URL`, a `NEXTAUTH_SECRET` (`openssl rand
    -base64 32`), Google and Discord OAuth app credentials, a Redis `REDIS_URL`, and your AI
-   provider's `AI_API_KEY`.
+   providers' keys - `AI_API_KEY` (OpenAI) and `GOOGLE_AI_API_KEY` (Gemini; `GOOGLE_AI_API_KEY_2`
+   optional, used as a fallback if the first is rate-limited). Which key a given request uses is
+   chosen by the model the user picked (see `src/lib/ai/models.ts`), not by a single global switch.
 2. `npm install`
 3. `npm run db:generate && npm run db:migrate`
 4. `npm run db:seed` — creates the Free/Pro/Ultimate plan rows. Do this before anyone signs up;
@@ -72,7 +74,9 @@ done from here. Steps:
    database/Redis URLs: `NEXTAUTH_URL` (your Railway-given domain, e.g.
    `https://lumenbuild-production.up.railway.app`), `NEXTAUTH_SECRET` (generate with
    `openssl rand -base64 32`), the Google/Discord OAuth credentials (see below - their redirect
-   URIs need this same Railway URL), and `AI_API_KEY`/`AI_PROVIDER`/`AI_MODEL`.
+   URIs need this same Railway URL), and your AI provider keys: `AI_API_KEY` (OpenAI) and
+   `GOOGLE_AI_API_KEY`/`GOOGLE_AI_API_KEY_2` (Gemini). `AI_PROVIDER`/`AI_MODEL` are optional -
+   only set them to force every call onto one provider/model for testing.
 5. Deploy. Railway builds with Nixpacks (it detects Next.js automatically), runs the build, then
    `npm run start`, which applies any pending Prisma migrations before the server comes up.
 6. Once it's live, run the seed script once (Railway → your service → the "⋮" menu has
