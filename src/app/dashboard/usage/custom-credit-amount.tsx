@@ -29,14 +29,17 @@ export function CustomCreditAmount() {
         {belowMinimum ? `$${MIN_DOLLARS} minimum` : `≈ ${credits.toLocaleString()} credits`}
       </p>
       <p className="settings-section-hint">${(CUSTOM_CREDIT_RATE_CENTS_PER_CREDIT / 100).toFixed(2)}/credit, ${MIN_DOLLARS} minimum.</p>
-      <button
-        type="button"
+      {/* TEST MODE: Stripe's test payment link - the customer enters the amount on Stripe's page. */}
+      <a
+        href="https://buy.stripe.com/test_6oU3cw29Y1aqa3F0XY9R609"
+        target="_blank"
+        rel="noopener"
         className="settings-save-btn"
-        disabled={belowMinimum}
-        onClick={() => window.alert('This feature is still being worked on, try again soon.')}
+        aria-disabled={belowMinimum}
+        onClick={(e) => belowMinimum && e.preventDefault()}
       >
         Buy credits
-      </button>
+      </a>
     </div>
   )
 }

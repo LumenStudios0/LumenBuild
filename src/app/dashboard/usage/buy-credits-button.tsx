@@ -1,12 +1,11 @@
 'use client'
 
-// Beta: no real payment processor is wired up yet. Same honest placeholder as plan Subscribe
-// buttons (see /dashboard/subscription/subscribe-button.tsx) - clicking tells you plainly this
-// isn't live yet instead of pretending to charge a card.
-export function BuyCreditsButton({ label, className = 'settings-save-btn' }: { label: string; className?: string }) {
+// TEST MODE: opens a Stripe test-mode payment link (no real charge). Replace the href with the
+// live link (or a server-created Checkout Session) once live billing is approved.
+export function BuyCreditsButton({ href, label, className = 'settings-save-btn' }: { href: string; label: string; className?: string }) {
   return (
-    <button type="button" className={className} onClick={() => window.alert('This feature is still being worked on, try again soon.')}>
+    <a href={href} target="_blank" rel="noopener" className={className}>
       {label}
-    </button>
+    </a>
   )
 }

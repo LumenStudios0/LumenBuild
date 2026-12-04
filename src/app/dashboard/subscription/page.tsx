@@ -6,6 +6,13 @@ import { getCreditSummary } from '@/lib/tokens'
 import { parseAllowedModels } from '@/lib/ai/models'
 import { SubscribeButton } from './subscribe-button'
 
+// TEST MODE: Stripe test-mode payment links per plan. Swap for live links when billing is approved.
+const SUBSCRIBE_TEST_LINKS: Record<string, string> = {
+  PRO: 'https://buy.stripe.com/test_28E6oI5ma9GW8ZB5ee9R600',
+  ULTIMATE: 'https://buy.stripe.com/test_9B614o5mabP40t56ii9R601',
+  ULTRA: 'https://buy.stripe.com/test_aFa28s15Uf1ga3FgWW9R602',
+}
+
 function describeRefillCadence(hours: number): string {
   if (hours === 24) return 'resets daily'
   if (hours % (24 * 30) === 0) return 'resets monthly'
@@ -85,7 +92,7 @@ export default async function SubscriptionPage() {
                   </>
                 )}
               </ul>
-              {!isCurrent && <SubscribeButton label={`Subscribe to ${plan.name}`} />}
+              {!isCurrent && <SubscribeButton href={SUBSCRIBE_TEST_LINKS[plan.tier] ?? '#'} label={`Subscribe to ${plan.name}`} />}
             </section>
           )
         })}

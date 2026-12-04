@@ -1,12 +1,11 @@
 'use client'
 
-// Beta: real billing isn't wired up yet. Rather than pretending a click actually changes your
-// plan, this is honest about it - same notice the credit-package buy buttons on the usage page
-// use (see /dashboard/usage/buy-credits-button.tsx).
-export function SubscribeButton({ label = 'Subscribe now', className = 'settings-save-btn' }: { label?: string; className?: string }) {
+// TEST MODE: opens a Stripe test-mode payment link (no real charge). Replace the href with the
+// live link (or a server-created Checkout Session) once live billing is approved.
+export function SubscribeButton({ href, label = 'Subscribe now', className = 'settings-save-btn' }: { href: string; label?: string; className?: string }) {
   return (
-    <button type="button" className={className} onClick={() => window.alert('This feature is still being worked on, try again soon.')}>
+    <a href={href} target="_blank" rel="noopener" className={className}>
       {label}
-    </button>
+    </a>
   )
 }

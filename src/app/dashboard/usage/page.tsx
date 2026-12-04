@@ -4,6 +4,16 @@ import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { getCreditSummary } from '@/lib/tokens'
 import { CREDIT_PACKAGES } from '@/lib/credit-packages'
+
+// TEST MODE: Stripe test-mode payment links, one per package. Swap for live links when billing is approved.
+const CREDIT_PACKAGE_TEST_LINKS: Record<number, string> = {
+  50: 'https://buy.stripe.com/test_aFafZicOCbP46RtcGG9R603',
+  120: 'https://buy.stripe.com/test_4gM3cw9Cq9GW0t5gWW9R604',
+  300: 'https://buy.stripe.com/test_dRm28s5mabP4ejV2229R605',
+  750: 'https://buy.stripe.com/test_14AbJ24i66uK0t5bCC9R606',
+  2000: 'https://buy.stripe.com/test_14A5kEeWKbP4cbNayy9R607',
+  5000: 'https://buy.stripe.com/test_3cIfZi01Q4mCcbNfSS9R608',
+}
 import { BuyCreditsButton } from './buy-credits-button'
 import { CustomCreditAmount } from './custom-credit-amount'
 
@@ -54,7 +64,7 @@ export default async function UsagePage() {
             <div key={pkg.id} className="credit-package-card">
               <h3>{pkg.credits.toLocaleString()} credits</h3>
               <p className="credit-package-amount">${(pkg.priceCents / 100).toFixed(2)}</p>
-              <BuyCreditsButton label="Buy" />
+              <BuyCreditsButton label="Buy" href={CREDIT_PACKAGE_TEST_LINKS[pkg.credits]} />
             </div>
           ))}
           <CustomCreditAmount />

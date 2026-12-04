@@ -1,7 +1,7 @@
 // One-off AI credit top-ups, bought on top of whatever a user's plan already includes. Beta: no
 // real billing is wired up yet (same as subscription upgrades - see UpgradeButton/SubscribeButton),
-// so these are priced and listed for real, but buying one shows the same "still being worked on"
-// notice until Lumen staff turn on real payments.
+// so these are priced and listed for real; the buy buttons open Stripe test-mode links for now
+// until Lumen staff turn on real payments.
 export interface CreditPackage {
   id: string
   credits: number
