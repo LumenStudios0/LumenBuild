@@ -7,6 +7,7 @@ interface PlanState {
   name: string
   priceCentsMonthly: number
   monthlyTokens: number
+  tokenRefillHours: number
   maxWebsites: number
   active: boolean
 }
@@ -24,6 +25,7 @@ export function PlanEditor({ plan }: { plan: PlanState }) {
         body: JSON.stringify({
           priceCentsMonthly: values.priceCentsMonthly,
           monthlyTokens: values.monthlyTokens,
+          tokenRefillHours: values.tokenRefillHours,
           maxWebsites: values.maxWebsites,
           active: values.active,
         }),
@@ -51,6 +53,14 @@ export function PlanEditor({ plan }: { plan: PlanState }) {
           type="number"
           value={values.monthlyTokens}
           onChange={(e) => setValues({ ...values, monthlyTokens: Number(e.target.value || 0) })}
+        />
+      </div>
+      <div className="settings-field">
+        <label>Token refill interval (hours)</label>
+        <input
+          type="number"
+          value={values.tokenRefillHours}
+          onChange={(e) => setValues({ ...values, tokenRefillHours: Number(e.target.value || 1) })}
         />
       </div>
       <div className="settings-field">

@@ -30,7 +30,7 @@ export async function assertTokensAvailable(userId: string, estimatedTokens: num
   const balance = await db.aiTokenBalance.findUnique({ where: { userId } })
   if (!balance) throw new Error(`User ${userId} has no token balance row - account was not provisioned correctly.`)
 
-  await maybeResetMonthlyBalance(userId, balance)
+  await maybeResetTokenBalance(userId, balance)
 
   const remaining = balance.monthlyAllowance - balance.tokensUsed
   if (remaining < estimatedTokens) {
@@ -95,15 +95,18 @@ export async function settleUsage(params: {
   ])
 }
 
-async function maybeResetMonthlyBalance(
+// Resets happen on whatever cadence the user's plan specifies - most plans refill every 30 days
+// (720 hours), but a plan can set a much shorter one (Ultra refills every 4 hours). This reads
+// refillIntervalHours straight off the balance row rather than assuming "monthly" everywhere, so a
+// plan with a different cadence doesn't need special-casing here.
+async function maybeResetTokenBalance(
   userId: string,
-  balance: { periodEnd: Date; monthlyAllowance: number },
+  balance: { periodEnd: Date; monthlyAllowance: number; refillIntervalHours: number },
 ) {
   if (balance.periodEnd > new Date()) return
 
   const now = new Date()
-  const nextPeriodEnd = new Date(now)
-  nextPeriodEnd.setMonth(nextPeriodEnd.getMonth() + 1)
+  const nextPeriodEnd = new Date(now.getTime() + balance.refillIntervalHours * 60 * 60 * 1000)
 
   await db.aiTokenBalance.update({
     where: { userId },
@@ -119,5 +122,6 @@ export async function getTokenSummary(userId: string) {
     tokensUsed: balance.tokensUsed,
     tokensRemaining: Math.max(0, balance.monthlyAllowance - balance.tokensUsed),
     periodEnd: balance.periodEnd,
+    refillIntervalHours: balance.refillIntervalHours,
   }
 }

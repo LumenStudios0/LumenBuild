@@ -14,8 +14,7 @@ export async function provisionNewUser(userId: string) {
   }
 
   const now = new Date()
-  const periodEnd = new Date(now)
-  periodEnd.setMonth(periodEnd.getMonth() + 1)
+  const periodEnd = new Date(now.getTime() + freePlan.tokenRefillHours * 60 * 60 * 1000)
 
   await db.$transaction([
     db.userSubscription.create({
@@ -30,6 +29,7 @@ export async function provisionNewUser(userId: string) {
       data: {
         userId,
         monthlyAllowance: freePlan.monthlyTokens,
+        refillIntervalHours: freePlan.tokenRefillHours,
         tokensUsed: 0,
         periodStart: now,
         periodEnd,

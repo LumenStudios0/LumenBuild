@@ -5,6 +5,12 @@ import { db } from '@/lib/db'
 import { getTokenSummary } from '@/lib/tokens'
 import { UpgradeButton } from './upgrade-button'
 
+function describeRefillCadence(hours: number): string {
+  if (hours % (24 * 30) === 0) return 'resets monthly'
+  if (hours % 24 === 0) return `resets every ${hours / 24} days`
+  return `resets every ${hours} hours`
+}
+
 // Spec Step 20. Plan limits/prices are read from SubscriptionPlan rows (admin-editable), never
 // hardcoded here - this page just displays whatever the admin dashboard's plan editor currently
 // has set.
@@ -32,7 +38,7 @@ export default async function SubscriptionPage() {
         {tokenSummary && (
           <p>
             {tokenSummary.tokensRemaining.toLocaleString()} / {tokenSummary.monthlyAllowance.toLocaleString()} AI tokens remaining
-            this period.
+            this period ({describeRefillCadence(tokenSummary.refillIntervalHours)}).
           </p>
         )}
       </section>

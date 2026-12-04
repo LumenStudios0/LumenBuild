@@ -14,6 +14,7 @@ async function main() {
       name: 'Free',
       priceCentsMonthly: 0,
       monthlyTokens: 25_000,
+      tokenRefillHours: 24 * 30, // resets monthly
       maxWebsites: 1,
       storageBytesLimit: BigInt(500) * BigInt(1024 * 1024),
       removesLumenBranding: false,
@@ -40,6 +41,7 @@ async function main() {
       name: 'Pro',
       priceCentsMonthly: 499,
       monthlyTokens: 300_000,
+      tokenRefillHours: 24 * 30, // resets monthly
       maxWebsites: 1,
       storageBytesLimit: BigInt(5) * BigInt(1024 * 1024 * 1024),
       removesLumenBranding: true,
@@ -68,6 +70,7 @@ async function main() {
       name: 'Ultimate',
       priceCentsMonthly: 999,
       monthlyTokens: 1_000_000,
+      tokenRefillHours: 24 * 30, // resets monthly
       maxWebsites: 1_000, // "multiple websites", enforced practically by storage/fair-use, not a hard wall
       storageBytesLimit: BigInt(500) * BigInt(1024 * 1024 * 1024), // generous ceiling behind "unlimited, fair-use"
       removesLumenBranding: true,
@@ -87,7 +90,37 @@ async function main() {
     },
   })
 
-  console.log('Seeded subscription plans: FREE, PRO, ULTIMATE')
+  await db.subscriptionPlan.upsert({
+    where: { tier: 'ULTRA' },
+    update: {},
+    create: {
+      tier: 'ULTRA',
+      name: 'Ultra',
+      priceCentsMonthly: 4000,
+      monthlyTokens: 2_000_000,
+      // The one plan that doesn't refill monthly - see tokenRefillHours on the model and
+      // maybeResetTokenBalance() in src/lib/tokens.ts, which reads this instead of assuming 30 days.
+      tokenRefillHours: 4,
+      maxWebsites: 1_000, // same "multiple websites" ceiling as Ultimate
+      storageBytesLimit: BigInt(2) * BigInt(1024 * 1024 * 1024 * 1024), // 2 TB ceiling behind "unlimited, fair-use"
+      removesLumenBranding: true,
+      customDomainAllowed: true,
+      priorityGeneration: true,
+      analyticsEnabled: true,
+      features: [
+        '2,000,000 AI tokens, resetting every 4 hours',
+        'Multiple websites',
+        'Unlimited storage, fair use applies',
+        'All Ultimate features',
+        'Highest-priority AI generation queue',
+        'Dedicated Discord support channel',
+        'Priority 1:1 onboarding with Lumen Studios',
+        'Early access to new features',
+      ],
+    },
+  })
+
+  console.log('Seeded subscription plans: FREE, PRO, ULTIMATE, ULTRA')
 }
 
 main()

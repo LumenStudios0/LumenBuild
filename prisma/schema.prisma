@@ -94,6 +94,7 @@ enum PlanTier {
   FREE
   PRO
   ULTIMATE
+  ULTRA
 }
 
 model SubscriptionPlan {
@@ -102,6 +103,10 @@ model SubscriptionPlan {
   name               String
   priceCentsMonthly  Int // 0 for Free; informational until real billing is wired up
   monthlyTokens      Int
+  // How often this plan's token balance refills, in hours. 720 (30 days) for every normal plan;
+  // Ultra's much shorter 4-hour cadence is why this is per-plan and not a hardcoded "once a month"
+  // everywhere else in the codebase assumed - see maybeResetTokenBalance() in src/lib/tokens.ts.
+  tokenRefillHours   Int      @default(720)
   maxWebsites        Int
   storageBytesLimit  BigInt // use a very large number to represent "unlimited, fair-use"
   removesLumenBranding Boolean @default(false)
@@ -152,6 +157,10 @@ model AiTokenBalance {
   id              String   @id @default(cuid())
   userId          String   @unique
   monthlyAllowance Int
+  // Copied from the user's plan (SubscriptionPlan.tokenRefillHours) at provisioning time, so a
+  // reset can happen without an extra join on every single AI call. Re-copy this whenever a
+  // user's plan actually changes (see the comment on maybeResetTokenBalance in src/lib/tokens.ts).
+  refillIntervalHours Int   @default(720)
   tokensUsed      Int      @default(0)
   periodStart     DateTime @default(now())
   periodEnd       DateTime

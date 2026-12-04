@@ -36,16 +36,56 @@ features:
 
 ## Plans
 
-| | Free | Pro | Ultimate |
-|---|---|---|---|
-| Price | $0/mo | $4.99/mo | $9.99/mo |
-| AI tokens | 25,000/mo | 300,000/mo | 1,000,000/mo |
-| Websites | 1 | 1 | Multiple |
-| Storage | 500 MB | 5 GB | Unlimited, fair use |
-| Custom domain | — | ✅ | ✅ |
-| Removes Lumen branding | — | ✅ | ✅ |
-| Priority AI generation | — | ✅ | ✅ |
-| Website analytics | — | — | ✅ |
+<div class="lb-pricing-grid">
+
+<div class="lb-pricing-card">
+  <h3>Free</h3>
+  <p class="lb-price">$0<span>/mo</span></p>
+  <ul>
+    <li>25,000 AI tokens / month</li>
+    <li>1 website</li>
+    <li>500 MB storage</li>
+    <li>Tebex integration</li>
+  </ul>
+</div>
+
+<div class="lb-pricing-card">
+  <h3>Pro</h3>
+  <p class="lb-price">$4.99<span>/mo</span></p>
+  <ul>
+    <li>300,000 AI tokens / month</li>
+    <li>5 GB storage</li>
+    <li>Custom domain</li>
+    <li>Remove Lumen branding</li>
+    <li>Priority AI generation</li>
+  </ul>
+</div>
+
+<div class="lb-pricing-card">
+  <h3>Ultimate</h3>
+  <p class="lb-price">$9.99<span>/mo</span></p>
+  <ul>
+    <li>1,000,000 AI tokens / month</li>
+    <li>Multiple websites</li>
+    <li>Unlimited storage, fair use</li>
+    <li>Website analytics</li>
+  </ul>
+</div>
+
+<div class="lb-pricing-card lb-pricing-featured">
+  <div class="lb-pricing-ribbon">Most powerful</div>
+  <h3>Ultra</h3>
+  <p class="lb-price">$40<span>/mo</span></p>
+  <ul>
+    <li>2,000,000 AI tokens, resetting every 4 hours</li>
+    <li>Multiple websites</li>
+    <li>Highest-priority AI generation queue</li>
+    <li>Dedicated Discord support channel</li>
+    <li>Priority 1:1 onboarding with Lumen Studios</li>
+  </ul>
+</div>
+
+</div>
 
 Upgrades during the beta are handled by Lumen Studios staff directly — no card is ever charged automatically.
 

@@ -54,6 +54,7 @@ export default async function AdminPage() {
                 name: plan.name,
                 priceCentsMonthly: plan.priceCentsMonthly,
                 monthlyTokens: plan.monthlyTokens,
+                tokenRefillHours: plan.tokenRefillHours,
                 maxWebsites: plan.maxWebsites,
                 active: plan.active,
               }}

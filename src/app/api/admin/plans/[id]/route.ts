@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 const bodySchema = z.object({
   priceCentsMonthly: z.number().int().min(0).max(1_000_00),
   monthlyTokens: z.number().int().min(0),
+  tokenRefillHours: z.number().int().min(1).max(24 * 365),
   maxWebsites: z.number().int().min(0).max(1000),
   active: z.boolean(),
 })
