@@ -63,7 +63,7 @@ features:
     <li>Remove Lumen branding</li>
     <li>Priority AI generation</li>
   </ul>
-  <button class="lb-pricing-cta" onclick="alert('This feature is still being worked on, try again soon.')">Subscribe now</button>
+  <a class="lb-pricing-cta" href="https://buy.stripe.com/test_28E6oI5ma9GW8ZB5ee9R600" target="_blank" rel="noopener">Subscribe now (test)</a>
 </div>
 
 <div class="lb-pricing-card">
@@ -77,7 +77,7 @@ features:
     <li>Unlimited storage, fair use</li>
     <li>Website analytics</li>
   </ul>
-  <button class="lb-pricing-cta" onclick="alert('This feature is still being worked on, try again soon.')">Subscribe now</button>
+  <a class="lb-pricing-cta" href="https://buy.stripe.com/test_9B614o5mabP40t56ii9R601" target="_blank" rel="noopener">Subscribe now (test)</a>
 </div>
 
 <div class="lb-pricing-card lb-pricing-featured">
@@ -93,7 +93,7 @@ features:
     <li>Dedicated Discord support channel</li>
     <li>Priority 1:1 onboarding with Lumen Studios</li>
   </ul>
-  <button class="lb-pricing-cta" onclick="alert('This feature is still being worked on, try again soon.')">Subscribe now</button>
+  <a class="lb-pricing-cta" href="https://buy.stripe.com/test_aFa28s15Uf1ga3FgWW9R602" target="_blank" rel="noopener">Subscribe now (test)</a>
 </div>
 
 </div>
