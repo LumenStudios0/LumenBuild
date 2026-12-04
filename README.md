@@ -38,6 +38,32 @@ UI. The architecture above is designed to support all of them without rework.
    sign-in will fail without it (see `src/lib/accounts.ts`).
 5. `npm run dev`
 
+## Deployment
+
+Set up once; after that, every push to `main` deploys automatically — the same pattern
+[LumenDocs](https://github.com/LumenStudios0/LumenDocs) uses for its Cloudflare Worker (a CLI
+driven by a repo secret, triggered by `.github/workflows/deploy.yml` on push to `main`). Here the
+host is [Railway](https://railway.app) instead of Cloudflare, because this app needs a persistent
+Node server plus Postgres and Redis — not something a static host or edge Worker can run.
+
+1. Create a Railway project (`railway.app/new`) and add three services to it: this repo
+   (Railway auto-detects Next.js via Nixpacks, using `railway.json`'s build/start commands),
+   a **Postgres** plugin, and a **Redis** plugin.
+2. In the web service's Variables tab, set everything from `.env.example`: point `DATABASE_URL` /
+   `REDIS_URL` at the plugins Railway just created (Railway exposes these as reference variables),
+   generate `NEXTAUTH_SECRET` (`openssl rand -base64 32`), set `NEXTAUTH_URL` to the service's
+   Railway domain, and add the Google/Discord OAuth and AI provider credentials.
+3. Create a Railway **project token** (project Settings → Tokens) and add it to this GitHub repo
+   as an Actions secret named `RAILWAY_TOKEN` (repo Settings → Secrets and variables → Actions).
+4. Run the seed once against the live database (`railway run npm run db:seed`) so the Free/Pro/
+   Ultimate plans exist before anyone signs up.
+5. Push to `main`. The workflow builds, deploys to Railway, and runs `prisma migrate deploy`
+   against the live database — no manual deploy step after that, matching how LumenDocs's worker
+   redeploys itself on every push once `CLOUDFLARE_API_TOKEN` is set.
+
+Until `RAILWAY_TOKEN` is set, the workflow still builds and type-checks on every push (catching
+breakage early) but fails loudly at the deploy step instead of silently no-op'ing.
+
 ## OAuth app setup
 
 - **Google**: Google Cloud Console → Credentials → OAuth client ID (Web application). Authorized
