@@ -8,9 +8,11 @@ hero:
     - theme: brand
       text: Log In
       link: /app/
+      target: _self
     - theme: alt
       text: Subscriptions
       link: /app/?view=subscription
+      target: _self
 features:
   - title: Describe, don't design
     details: Tell it about your server — the gamemode, the vibe, the plugins — and it drafts a site for you to refine through a normal chat.
