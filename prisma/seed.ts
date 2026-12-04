@@ -55,7 +55,7 @@ async function main() {
       monthlyCredits: 30,
       tokenRefillHours: 24, // resets daily
       allowedModels: ['gemini-flash-2.5', 'claude-haiku'],
-      maxWebsites: 1,
+      maxWebsites: 2,
       storageBytesLimit: BigInt(5) * BigInt(1024 * 1024 * 1024),
       removesLumenBranding: true,
       customDomainAllowed: true,
@@ -64,6 +64,7 @@ async function main() {
       features: [
         '30 AI credits / day',
         'Switch between Gemini Flash 2.5 and Claude Haiku any time',
+        '2 websites',
         '5 GB storage',
         'Premium themes',
         'Advanced animations',
@@ -86,7 +87,7 @@ async function main() {
       monthlyCredits: 100,
       tokenRefillHours: 24, // resets daily
       allowedModels: ['gemini-flash-2.5', 'claude-haiku', 'claude-sonnet'],
-      maxWebsites: 1_000, // "multiple websites", enforced practically by storage/fair-use, not a hard wall
+      maxWebsites: 3,
       storageBytesLimit: BigInt(500) * BigInt(1024 * 1024 * 1024), // generous ceiling behind "unlimited, fair-use"
       removesLumenBranding: true,
       customDomainAllowed: true,
@@ -95,7 +96,7 @@ async function main() {
       features: [
         '100 AI credits / day',
         'Claude Sonnet, Claude Haiku and Gemini Flash 2.5 - pick any model',
-        'Multiple websites',
+        'Up to 3 websites',
         'Unlimited storage, fair use applies',
         'All Pro features',
         'Advanced AI website editing',
@@ -118,7 +119,7 @@ async function main() {
       // maybeResetCreditBalance() in src/lib/tokens.ts, which reads this instead of assuming 30 days.
       tokenRefillHours: 4,
       allowedModels: ['gemini-flash-2.5', 'claude-haiku', 'claude-sonnet'],
-      maxWebsites: 1_000, // same "multiple websites" ceiling as Ultimate
+      maxWebsites: 5,
       storageBytesLimit: BigInt(2) * BigInt(1024 * 1024 * 1024 * 1024), // 2 TB ceiling behind "unlimited, fair-use"
       removesLumenBranding: true,
       customDomainAllowed: true,
@@ -127,7 +128,7 @@ async function main() {
       features: [
         '200 AI credits, resetting every 4 hours',
         'Claude Sonnet, Claude Haiku and Gemini Flash 2.5 - pick any model',
-        'Multiple websites',
+        'Up to 5 websites',
         'Unlimited storage, fair use applies',
         'All Ultimate features',
         'Highest-priority AI generation queue',

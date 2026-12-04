@@ -57,6 +57,7 @@ features:
   <p class="lb-pricing-models">Gemini Flash 2.5 + Claude Haiku (switch any time)</p>
   <ul>
     <li>30 AI credits / day</li>
+    <li>2 websites</li>
     <li>5 GB storage</li>
     <li>Custom domain</li>
     <li>Remove Lumen branding</li>
@@ -71,7 +72,8 @@ features:
   <p class="lb-pricing-models">Claude Sonnet + Claude Haiku + Gemini Flash 2.5</p>
   <ul>
     <li>100 AI credits / day</li>
-    <li>Multiple websites</li>
+    <li>Up to 3 websites</li>
+    <li>Custom domain</li>
     <li>Unlimited storage, fair use</li>
     <li>Website analytics</li>
   </ul>
@@ -85,7 +87,8 @@ features:
   <p class="lb-pricing-models">Claude Sonnet + Claude Haiku + Gemini Flash 2.5</p>
   <ul>
     <li>200 AI credits, resetting every 4 hours</li>
-    <li>Multiple websites</li>
+    <li>Up to 5 websites</li>
+    <li>Custom domain</li>
     <li>Highest-priority AI generation queue</li>
     <li>Dedicated Discord support channel</li>
     <li>Priority 1:1 onboarding with Lumen Studios</li>
