@@ -54,6 +54,37 @@ of this; when you're ready to actually run the product, see "Setup" above for lo
 it to a host that can run a persistent Node server (Railway, Render, Fly.io, etc.) — ask and I can
 wire up that pipeline the same way, once you've picked one and I can confirm it got live.
 
+## Deploying the actual app (Railway)
+
+The repo is set up for this already (`railway.json`, and `build`/`start` in `package.json` run
+`prisma generate`/`prisma migrate deploy` automatically), but creating the account, connecting
+GitHub, and typing in secrets has to happen in Railway's own dashboard - not something that can be
+done from here. Steps:
+
+1. Sign up at [railway.app](https://railway.app) (GitHub login is easiest since this repo is
+   already on GitHub).
+2. **New Project → Deploy from GitHub repo** → pick `LumenStudios0/LumenBuild`.
+3. In that same project, **+ New → Database → Add PostgreSQL**, and **+ New → Database → Add
+   Redis**. Railway wires `DATABASE_URL`/`REDIS_URL` into your app service automatically if you
+   reference them as variables (`${{Postgres.DATABASE_URL}}` / `${{Redis.REDIS_URL}}` in the app
+   service's Variables tab - Railway autocompletes these).
+4. On the app service → **Variables**, add everything else from `.env.example` that isn't the
+   database/Redis URLs: `NEXTAUTH_URL` (your Railway-given domain, e.g.
+   `https://lumenbuild-production.up.railway.app`), `NEXTAUTH_SECRET` (generate with
+   `openssl rand -base64 32`), the Google/Discord OAuth credentials (see below - their redirect
+   URIs need this same Railway URL), and `AI_API_KEY`/`AI_PROVIDER`/`AI_MODEL`.
+5. Deploy. Railway builds with Nixpacks (it detects Next.js automatically), runs the build, then
+   `npm run start`, which applies any pending Prisma migrations before the server comes up.
+6. Once it's live, run the seed script once (Railway → your service → the "⋮" menu has
+   **Run a command**, or use the Railway CLI): `npm run db:seed` — this creates the three
+   subscription plan rows (Free/Pro/Ultimate) the Subscription page reads.
+7. A custom domain (and later, Cloudflare in front of it for DNS/SSL) is a separate step after
+   this: Railway → app service → **Settings → Networking → Custom Domain**, then point your
+   domain's DNS at the CNAME Railway gives you.
+
+Nothing above touches the GitHub Pages status site - they're two separate deployments from the
+same repo (the static page stays on GitHub Pages; the real app goes to Railway).
+
 ## OAuth app setup
 
 - **Google**: Google Cloud Console → Credentials → OAuth client ID (Web application). Authorized

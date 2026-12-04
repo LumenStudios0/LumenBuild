@@ -5,8 +5,9 @@
   "description": "Lumen Website Builder - AI-powered website builder for Minecraft server owners",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "postinstall": "prisma generate",
+    "build": "prisma generate && next build",
+    "start": "prisma migrate deploy && next start -p ${PORT:-3000}",
     "lint": "next lint",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
