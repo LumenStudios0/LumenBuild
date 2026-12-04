@@ -734,3 +734,210 @@ button {
   cursor: pointer;
   align-self: flex-start;
 }
+
+/* ---------- Dashboard shell / sidebar (spec Step 4) ---------- */
+
+.dashboard-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.dashboard-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: #0a0810;
+  border-right: 1px solid rgba(185, 164, 220, 0.14);
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dashboard-sidebar-brand {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 16px;
+  padding: 0 8px;
+}
+
+.dashboard-sidebar-link {
+  color: #b6adc5 !important;
+  font-size: 13px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.dashboard-sidebar-link:hover {
+  background: rgba(123, 63, 242, 0.12);
+  color: #f5f0ff !important;
+}
+
+.dashboard-sidebar-link-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dashboard-sidebar-link-disabled:hover {
+  background: none;
+  color: #b6adc5 !important;
+}
+
+.dashboard-shell-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Subscription page ---------- */
+
+.subscription-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.subscription-plan-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subscription-plan-current {
+  border-color: rgba(123, 63, 242, 0.5);
+}
+
+.subscription-current-badge {
+  font-size: 10px;
+  background: rgba(123, 63, 242, 0.25);
+  color: #c0a3ff;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.subscription-price {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.subscription-feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: #b6adc5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subscription-upgrade-sent {
+  font-size: 12px;
+  color: #3fcf8e;
+}
+
+/* ---------- Usage table (shared: usage, admin) ---------- */
+
+.usage-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.usage-table th {
+  text-align: left;
+  color: #877d98;
+  font-weight: 500;
+  font-size: 11px;
+  text-transform: uppercase;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(185, 164, 220, 0.14);
+}
+
+.usage-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(185, 164, 220, 0.08);
+}
+
+.usage-ok {
+  color: #3fcf8e;
+}
+
+.usage-failed {
+  color: #ff8a9a;
+}
+
+/* ---------- Account page ---------- */
+
+.account-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.account-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-connection {
+  font-size: 13px;
+  color: #b6adc5;
+  margin-bottom: 6px;
+}
+
+.account-actions-row {
+  display: flex;
+  gap: 12px;
+}
+
+.account-delete-btn {
+  background: rgba(242, 85, 107, 0.12);
+  border: 1px solid rgba(242, 85, 107, 0.3);
+  color: #ff8a9a;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.account-delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Admin page ---------- */
+
+.admin-page {
+  max-width: 1040px;
+}
+
+.admin-plans-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.admin-plan-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(185, 164, 220, 0.14);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.admin-plan-card h3 {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.admin-plan-active {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #b6adc5;
+  margin-bottom: 10px;
+}
