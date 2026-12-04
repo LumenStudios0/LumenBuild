@@ -36,7 +36,7 @@ export function BuilderWorkspace({
   tebexStoreUrl,
   tokenSummary,
 }: {
-  website: { id: string; name: string; status: string; published: boolean }
+  website: { id: string; name: string; status: string; published: boolean; subdomain: string }
   initialDocument: WebsiteDocument | null
   serverInfo: ServerInfoData | null
   storePackages: StorePackageData[]
@@ -54,6 +54,29 @@ export function BuilderWorkspace({
   const [tokensRemaining, setTokensRemaining] = useState(tokenSummary?.tokensRemaining ?? null)
   const [lastCallTokens, setLastCallTokens] = useState<number | null>(null)
   const [previewWidth, setPreviewWidth] = useState<PreviewWidth>('desktop')
+  const [published, setPublished] = useState(website.published)
+  const [publishing, setPublishing] = useState(false)
+  const [publishError, setPublishError] = useState<string | null>(null)
+
+  async function handlePublishToggle() {
+    setPublishing(true)
+    setPublishError(null)
+    try {
+      const response = await fetch(`/api/websites/${website.id}/publish`, {
+        method: published ? 'DELETE' : 'POST',
+      })
+      const body = await response.json()
+      if (!response.ok) {
+        setPublishError(body.error || 'Could not update publish status.')
+        return
+      }
+      setPublished(Boolean(body.published))
+    } catch {
+      setPublishError('Network error - please try again.')
+    } finally {
+      setPublishing(false)
+    }
+  }
 
   async function handleSubmit() {
     const trimmed = prompt.trim()
@@ -117,6 +140,11 @@ export function BuilderWorkspace({
           </span>
         </div>
         <div className="builder-topbar-right">
+          {published && (
+            <a href={`/sites/${website.subdomain}`} target="_blank" rel="noopener" className="builder-live-link">
+              /sites/{website.subdomain} ↗
+            </a>
+          )}
           <button type="button" className="builder-topbar-btn" disabled title="Version history isn't built yet">
             Undo
           </button>
@@ -126,13 +154,16 @@ export function BuilderWorkspace({
           <button
             type="button"
             className="builder-topbar-btn builder-publish-btn"
-            disabled
-            title="Publishing (a real public URL + hosting) isn't built yet"
+            disabled={publishing || !document}
+            title={!document ? 'Generate the site before publishing it' : undefined}
+            onClick={handlePublishToggle}
           >
-            Publish
+            {publishing ? (published ? 'Unpublishing…' : 'Publishing…') : published ? 'Unpublish' : 'Publish'}
           </button>
         </div>
       </header>
+
+      {publishError && <div className="builder-publish-error">{publishError}</div>}
 
       <div className="builder-body">
         <aside className="builder-chat">

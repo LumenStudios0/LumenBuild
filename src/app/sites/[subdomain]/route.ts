@@ -1,0 +1,42 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { db } from '@/lib/db'
+import { renderWebsiteHtml, type WebsiteDocument, type ServerInfoData } from '@/lib/site-renderer'
+
+// Public, unauthenticated route handler (not a React page) - this is the actual "published
+// website" (spec Step 16/17). A route handler, not a page, so the raw rendered HTML is returned
+// directly rather than nested inside this app's own root <html>/<body> shell: a published
+// Minecraft server site shouldn't carry the builder's own chrome or styling.
+//
+// This is the ONLY place published site content is ever served without a session check, and it
+// only ever reads websites where published = true - an unpublished project, its AI prompts,
+// conversation history, and every other version stay behind the owner-only /builder routes.
+export async function GET(_request: NextRequest, { params }: { params: { subdomain: string } }) {
+  const website = await db.website.findFirst({
+    where: { subdomain: params.subdomain, published: true },
+    include: {
+      currentVersion: true,
+      serverInfo: true,
+      storePackages: { where: { visible: true }, orderBy: { sortOrder: 'asc' } },
+      tebexIntegration: true,
+    },
+  })
+
+  if (!website) {
+    return new NextResponse('Not found', { status: 404 })
+  }
+
+  const html = renderWebsiteHtml(website.currentVersion?.content as WebsiteDocument | undefined, {
+    storePackages: website.storePackages,
+    tebexStoreUrl: website.tebexIntegration?.storeUrl ?? null,
+    serverInfo: (website.serverInfo as unknown as ServerInfoData) ?? null,
+  })
+
+  return new NextResponse(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      // Public sites change only when the owner edits/republishes - safe to cache briefly at
+      // the edge/CDN, but never served stale forever.
+      'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+    },
+  })
+}

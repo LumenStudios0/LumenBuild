@@ -34,6 +34,7 @@ export default async function BuilderPage({ params }: { params: { id: string } }
         name: website.name,
         status: website.status,
         published: website.published,
+        subdomain: website.subdomain,
       }}
       initialDocument={(website.currentVersion?.content as WebsiteDocument | undefined) ?? null}
       serverInfo={
