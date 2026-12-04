@@ -38,31 +38,21 @@ UI. The architecture above is designed to support all of them without rework.
    sign-in will fail without it (see `src/lib/accounts.ts`).
 5. `npm run dev`
 
-## Deployment
+## Status site (published)
 
-Set up once; after that, every push to `main` deploys automatically — the same pattern
-[LumenDocs](https://github.com/LumenStudios0/LumenDocs) uses for its Cloudflare Worker (a CLI
-driven by a repo secret, triggered by `.github/workflows/deploy.yml` on push to `main`). Here the
-host is [Railway](https://railway.app) instead of Cloudflare, because this app needs a persistent
-Node server plus Postgres and Redis — not something a static host or edge Worker can run.
+`docs/` is a small VitePress site — a public status/landing page, not the product itself — built
+and deployed to GitHub Pages on every push to `main` via `.github/workflows/deploy-pages.yml`,
+the exact same mechanism [LumenDocs](https://github.com/LumenStudios0/LumenDocs) uses for its own
+docs site. No secrets or external accounts needed; GitHub Pages just needs to be turned on once for
+this repo (Settings → Pages → Source: GitHub Actions), and it's live at
+`https://lumenstudios0.github.io/LumenBuild/`.
 
-1. Create a Railway project (`railway.app/new`) and add three services to it: this repo
-   (Railway auto-detects Next.js via Nixpacks, using `railway.json`'s build/start commands),
-   a **Postgres** plugin, and a **Redis** plugin.
-2. In the web service's Variables tab, set everything from `.env.example`: point `DATABASE_URL` /
-   `REDIS_URL` at the plugins Railway just created (Railway exposes these as reference variables),
-   generate `NEXTAUTH_SECRET` (`openssl rand -base64 32`), set `NEXTAUTH_URL` to the service's
-   Railway domain, and add the Google/Discord OAuth and AI provider credentials.
-3. Create a Railway **project token** (project Settings → Tokens) and add it to this GitHub repo
-   as an Actions secret named `RAILWAY_TOKEN` (repo Settings → Secrets and variables → Actions).
-4. Run the seed once against the live database (`railway run npm run db:seed`) so the Free/Pro/
-   Ultimate plans exist before anyone signs up.
-5. Push to `main`. The workflow builds, deploys to Railway, and runs `prisma migrate deploy`
-   against the live database — no manual deploy step after that, matching how LumenDocs's worker
-   redeploys itself on every push once `CLOUDFLARE_API_TOKEN` is set.
-
-Until `RAILWAY_TOKEN` is set, the workflow still builds and type-checks on every push (catching
-breakage early) but fails loudly at the deploy step instead of silently no-op'ing.
+**This only publishes the status page, not the running app.** VitePress builds static HTML — it
+can't run the sign-in flow, the dashboard, or the AI generation routes in this repo, which need a
+live Node server, Postgres, and Redis. Those are regular Next.js code in `src/`, unaffected by any
+of this; when you're ready to actually run the product, see "Setup" above for local dev, or deploy
+it to a host that can run a persistent Node server (Railway, Render, Fly.io, etc.) — ask and I can
+wire up that pipeline the same way, once you've picked one and I can confirm it got live.
 
 ## OAuth app setup
 
