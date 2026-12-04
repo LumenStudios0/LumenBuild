@@ -11,6 +11,10 @@ const db = new PrismaClient()
 // credit actually buys depends on which model is used: Gemini Flash 2.5 is the baseline (1 credit
 // = 10,000 tokens' worth of generation), Claude Haiku burns about 3x faster, and Claude Sonnet
 // about 10x faster - so the same balance goes a lot further on the cheaper model.
+//
+// Despite the field name, every plan but Ultra now refills daily (tokenRefillHours: 24), not
+// monthly - Ultra keeps its own 4-hour cadence. "monthlyCredits"/"monthlyAllowance" are just the
+// per-refill-period amount; see tokenRefillHours on each plan below for how often that is.
 async function main() {
   await db.subscriptionPlan.upsert({
     where: { tier: 'FREE' },
@@ -20,7 +24,7 @@ async function main() {
       name: 'Free',
       priceCentsMonthly: 0,
       monthlyCredits: 3,
-      tokenRefillHours: 24 * 30, // resets monthly
+      tokenRefillHours: 24, // resets daily
       allowedModels: ['gemini-flash-2.5'],
       maxWebsites: 1,
       storageBytesLimit: BigInt(500) * BigInt(1024 * 1024),
@@ -29,7 +33,7 @@ async function main() {
       priorityGeneration: false,
       analyticsEnabled: false,
       features: [
-        '3 AI credits / month',
+        '3 AI credits / day',
         'Gemini Flash 2.5 AI model',
         '1 website',
         '500 MB storage',
@@ -49,7 +53,7 @@ async function main() {
       name: 'Pro',
       priceCentsMonthly: 499,
       monthlyCredits: 30,
-      tokenRefillHours: 24 * 30, // resets monthly
+      tokenRefillHours: 24, // resets daily
       allowedModels: ['gemini-flash-2.5', 'claude-haiku'],
       maxWebsites: 1,
       storageBytesLimit: BigInt(5) * BigInt(1024 * 1024 * 1024),
@@ -58,7 +62,7 @@ async function main() {
       priorityGeneration: true,
       analyticsEnabled: false,
       features: [
-        '30 AI credits / month',
+        '30 AI credits / day',
         'Switch between Gemini Flash 2.5 and Claude Haiku any time',
         '5 GB storage',
         'Premium themes',
@@ -80,7 +84,7 @@ async function main() {
       name: 'Ultimate',
       priceCentsMonthly: 999,
       monthlyCredits: 100,
-      tokenRefillHours: 24 * 30, // resets monthly
+      tokenRefillHours: 24, // resets daily
       allowedModels: ['gemini-flash-2.5', 'claude-haiku', 'claude-sonnet'],
       maxWebsites: 1_000, // "multiple websites", enforced practically by storage/fair-use, not a hard wall
       storageBytesLimit: BigInt(500) * BigInt(1024 * 1024 * 1024), // generous ceiling behind "unlimited, fair-use"
@@ -89,7 +93,7 @@ async function main() {
       priorityGeneration: true,
       analyticsEnabled: true,
       features: [
-        '100 AI credits / month',
+        '100 AI credits / day',
         'Claude Sonnet, Claude Haiku and Gemini Flash 2.5 - pick any model',
         'Multiple websites',
         'Unlimited storage, fair use applies',

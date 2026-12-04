@@ -561,17 +561,17 @@ function subscriptionView() {
     {
       name: 'Free', price: '$0', current: true,
       models: 'Gemini Flash 2.5',
-      perks: ['3 AI credits / month', 'Gemini Flash 2.5 AI model', '1 website', '500 MB storage', 'Tebex integration'],
+      perks: ['3 AI credits / day', 'Gemini Flash 2.5 AI model', '1 website', '500 MB storage', 'Tebex integration'],
     },
     {
       name: 'Pro', price: '$4.99', current: false,
       models: 'Gemini Flash 2.5 + Claude Haiku (switch any time)',
-      perks: ['30 AI credits / month', 'Switch between Gemini Flash 2.5 and Claude Haiku any time', '5 GB storage', 'Custom domain', 'Remove Lumen branding', 'Priority AI generation'],
+      perks: ['30 AI credits / day', 'Switch between Gemini Flash 2.5 and Claude Haiku any time', '5 GB storage', 'Custom domain', 'Remove Lumen branding', 'Priority AI generation'],
     },
     {
       name: 'Ultimate', price: '$9.99', current: false,
       models: 'Claude Sonnet + Claude Haiku + Gemini Flash 2.5',
-      perks: ['100 AI credits / month', 'Claude Sonnet, Claude Haiku and Gemini Flash 2.5 - pick any model', 'Multiple websites', 'Unlimited storage, fair use', 'Website analytics'],
+      perks: ['100 AI credits / day', 'Claude Sonnet, Claude Haiku and Gemini Flash 2.5 - pick any model', 'Multiple websites', 'Unlimited storage, fair use', 'Website analytics'],
     },
     {
       name: 'Ultra', price: '$40', current: false, featured: true,
@@ -611,7 +611,7 @@ function usageView() {
   ];
   return `
     <div class="page-title">Usage &amp; Credits</div>
-    <div class="page-sub">2 / 3 AI credits remaining this month. Every AI action costs at least 1 credit - stronger models (Claude Haiku, Claude Sonnet) burn credits faster than Gemini Flash 2.5 for the same request.</div>
+    <div class="page-sub">2 / 3 AI credits remaining today. Every AI action costs at least 1 credit - stronger models (Claude Haiku, Claude Sonnet) burn credits faster than Gemini Flash 2.5 for the same request.</div>
     <div class="card-box">
       <h3 style="margin:0 0 10px;font-size:14px;">Buy extra credits</h3>
       <div class="credit-pkg-grid">

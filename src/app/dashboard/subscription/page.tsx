@@ -7,6 +7,7 @@ import { parseAllowedModels } from '@/lib/ai/models'
 import { SubscribeButton } from './subscribe-button'
 
 function describeRefillCadence(hours: number): string {
+  if (hours === 24) return 'resets daily'
   if (hours % (24 * 30) === 0) return 'resets monthly'
   if (hours % 24 === 0) return `resets every ${hours / 24} days`
   return `resets every ${hours} hours`

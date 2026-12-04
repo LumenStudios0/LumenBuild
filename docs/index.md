@@ -43,7 +43,7 @@ features:
   <p class="lb-price">$0<span>/mo</span></p>
   <p class="lb-pricing-models">Gemini Flash 2.5</p>
   <ul>
-    <li>3 AI credits / month</li>
+    <li>3 AI credits / day</li>
     <li>1 website</li>
     <li>500 MB storage</li>
     <li>Tebex integration</li>
@@ -56,7 +56,7 @@ features:
   <p class="lb-price">$4.99<span>/mo</span></p>
   <p class="lb-pricing-models">Gemini Flash 2.5 + Claude Haiku (switch any time)</p>
   <ul>
-    <li>30 AI credits / month</li>
+    <li>30 AI credits / day</li>
     <li>5 GB storage</li>
     <li>Custom domain</li>
     <li>Remove Lumen branding</li>
@@ -70,7 +70,7 @@ features:
   <p class="lb-price">$9.99<span>/mo</span></p>
   <p class="lb-pricing-models">Claude Sonnet + Claude Haiku + Gemini Flash 2.5</p>
   <ul>
-    <li>100 AI credits / month</li>
+    <li>100 AI credits / day</li>
     <li>Multiple websites</li>
     <li>Unlimited storage, fair use</li>
     <li>Website analytics</li>
