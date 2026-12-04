@@ -8,6 +8,8 @@ import type { Website } from '@prisma/client'
 export function WebsiteCard({ website }: { website: Website }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+  const [renaming, setRenaming] = useState(false)
+  const [name, setName] = useState(website.name)
 
   async function handleDelete() {
     if (!confirm(`Delete "${website.name}"? This cannot be undone.`)) return
@@ -26,6 +28,28 @@ export function WebsiteCard({ website }: { website: Website }) {
     else alert('Could not duplicate this website. Please try again.')
   }
 
+  async function handleRename() {
+    const trimmed = name.trim()
+    if (!trimmed || trimmed === website.name) {
+      setRenaming(false)
+      setName(website.name)
+      return
+    }
+    setBusy(true)
+    const response = await fetch(`/api/websites/${website.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: trimmed }),
+    })
+    setBusy(false)
+    setRenaming(false)
+    if (response.ok) router.refresh()
+    else {
+      alert('Could not rename this website. Please try again.')
+      setName(website.name)
+    }
+  }
+
   return (
     <article className="website-card">
       <div className="website-card-thumb">
@@ -37,17 +61,42 @@ export function WebsiteCard({ website }: { website: Website }) {
         )}
       </div>
       <div className="website-card-body">
-        <h3>{website.name}</h3>
+        {renaming ? (
+          <input
+            autoFocus
+            className="website-card-rename-input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleRename()
+              if (e.key === 'Escape') {
+                setRenaming(false)
+                setName(website.name)
+              }
+            }}
+            onBlur={handleRename}
+          />
+        ) : (
+          <h3 onDoubleClick={() => setRenaming(true)}>{website.name}</h3>
+        )}
         <p className="website-card-status">
           <span className={`status-dot status-${website.status.toLowerCase()}`} />
           {website.published ? 'Published' : website.status === 'DRAFT' ? 'Draft' : website.status}
           {' · '}
           Edited {new Date(website.updatedAt).toLocaleDateString()}
         </p>
+        {website.published && (
+          <a href={`/sites/${website.subdomain}`} target="_blank" rel="noopener" className="website-card-live-link">
+            /sites/{website.subdomain} ↗
+          </a>
+        )}
         <div className="website-card-actions">
           <Link href={`/builder/${website.id}`} className="website-card-open-btn">
             Open editor
           </Link>
+          <button type="button" disabled={busy} onClick={() => setRenaming(true)}>
+            Rename
+          </button>
           <button type="button" disabled={busy} onClick={handleDuplicate}>
             Duplicate
           </button>

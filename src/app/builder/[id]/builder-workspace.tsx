@@ -58,6 +58,45 @@ export function BuilderWorkspace({
   const [publishing, setPublishing] = useState(false)
   const [publishError, setPublishError] = useState<string | null>(null)
 
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [versions, setVersions] = useState<
+    Array<{ id: string; label: string | null; prompt: string | null; createdBy: string | null; createdAt: string }>
+  >([])
+  const [currentVersionId, setCurrentVersionId] = useState<string | null>(null)
+  const [restoringId, setRestoringId] = useState<string | null>(null)
+
+  async function openHistory() {
+    setHistoryOpen(true)
+    setHistoryLoading(true)
+    try {
+      const response = await fetch(`/api/websites/${website.id}/versions`)
+      const body = await response.json()
+      if (response.ok) {
+        setVersions(body.versions)
+        setCurrentVersionId(body.currentVersionId)
+      }
+    } finally {
+      setHistoryLoading(false)
+    }
+  }
+
+  async function restoreVersion(versionId: string) {
+    setRestoringId(versionId)
+    try {
+      const response = await fetch(`/api/websites/${website.id}/versions/${versionId}/restore`, { method: 'POST' })
+      const body = await response.json()
+      if (response.ok) {
+        setDocument(body.document)
+        setCurrentVersionId(versionId)
+        setMessages((prev) => [...prev, { role: 'assistant', content: 'Restored an earlier version.' }])
+        setHistoryOpen(false)
+      }
+    } finally {
+      setRestoringId(null)
+    }
+  }
+
   async function handlePublishToggle() {
     setPublishing(true)
     setPublishError(null)
@@ -145,11 +184,8 @@ export function BuilderWorkspace({
               /sites/{website.subdomain} ↗
             </a>
           )}
-          <button type="button" className="builder-topbar-btn" disabled title="Version history isn't built yet">
-            Undo
-          </button>
-          <button type="button" className="builder-topbar-btn" disabled title="Version history isn't built yet">
-            Redo
+          <button type="button" className="builder-topbar-btn" onClick={openHistory}>
+            History
           </button>
           <button
             type="button"
@@ -164,6 +200,48 @@ export function BuilderWorkspace({
       </header>
 
       {publishError && <div className="builder-publish-error">{publishError}</div>}
+
+      {historyOpen && (
+        <div className="history-panel-backdrop" onClick={() => setHistoryOpen(false)}>
+          <div className="history-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="history-panel-header">
+              <h2>Version History</h2>
+              <button type="button" onClick={() => setHistoryOpen(false)}>
+                ✕
+              </button>
+            </div>
+            {historyLoading ? (
+              <p className="settings-section-hint">Loading…</p>
+            ) : versions.length === 0 ? (
+              <p className="settings-section-hint">No versions yet.</p>
+            ) : (
+              <ul className="history-list">
+                {versions.map((version) => (
+                  <li key={version.id} className={version.id === currentVersionId ? 'history-item-current' : ''}>
+                    <div>
+                      <strong>{version.label || version.createdBy || 'Version'}</strong>
+                      <span className="history-item-date">{new Date(version.createdAt).toLocaleString()}</span>
+                      {version.prompt && <p className="history-item-prompt">&ldquo;{version.prompt}&rdquo;</p>}
+                    </div>
+                    {version.id === currentVersionId ? (
+                      <span className="history-current-badge">Current</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="settings-save-btn"
+                        disabled={restoringId === version.id}
+                        onClick={() => restoreVersion(version.id)}
+                      >
+                        {restoringId === version.id ? 'Restoring…' : 'Restore'}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="builder-body">
         <aside className="builder-chat">

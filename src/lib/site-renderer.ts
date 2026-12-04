@@ -43,10 +43,21 @@ export interface ServerInfoData {
   staff: Array<{ name: string; role: string; imageUrl?: string }> | null
 }
 
+export interface LiveServerStatus {
+  online: boolean
+  playersOnline: number | null
+  playersMax: number | null
+  version: string | null
+  unavailable: boolean
+}
+
 export interface RenderContext {
   storePackages?: StorePackageData[]
   tebexStoreUrl?: string | null
   serverInfo?: ServerInfoData | null
+  /** Omitted entirely in the builder preview (no live network calls per keystroke there) - only
+   * the public /sites/[subdomain] route fetches this server-side and passes it in. */
+  serverStatus?: LiveServerStatus | null
 }
 
 function escapeHtml(value: unknown): string {
@@ -78,13 +89,31 @@ function renderSection(section: WebsiteSection, ctx: RenderContext): string {
       </section>`
 
     case 'serverStatus': {
-      // Honest placeholder: live status is a real-time backend lookup (spec Step 10), not
-      // something a static preview render can show. Never invent a player count here.
       const javaIp = ctx.serverInfo?.javaIp
+      const status = ctx.serverStatus
+
+      let statusLine: string
+      if (!javaIp) {
+        statusLine = '<p class="lb-muted">No server IP configured yet.</p>'
+      } else if (status === undefined) {
+        // Builder preview: no live network call happens per keystroke there - honest, not faked.
+        statusLine = '<p class="lb-muted">Live status appears once this site is published.</p>'
+      } else if (!status || status.unavailable) {
+        statusLine = '<p class="lb-muted">Status is temporarily unavailable - try again shortly.</p>'
+      } else if (!status.online) {
+        statusLine = '<p class="lb-status-offline">● Offline</p>'
+      } else {
+        statusLine = `<p class="lb-status-online">● Online${
+          status.playersOnline !== null && status.playersMax !== null
+            ? ` — ${status.playersOnline}/${status.playersMax} players`
+            : ''
+        }</p>${status.version ? `<p class="lb-muted">${escapeHtml(status.version)}</p>` : ''}`
+      }
+
       return `<section class="lb-section lb-status">
         <h2>Server Status</h2>
-        ${javaIp ? `<p class="lb-ip">${escapeHtml(javaIp)}</p>` : '<p class="lb-muted">No server IP configured yet.</p>'}
-        <p class="lb-muted">Live player count will appear here once this site is connected to the server-status service.</p>
+        ${javaIp ? `<p class="lb-ip">${escapeHtml(javaIp)}</p>` : ''}
+        ${statusLine}
       </section>`
     }
 
@@ -195,7 +224,9 @@ export function renderWebsiteHtml(document: WebsiteDocument | null | undefined, 
   .lb-section { padding: 48px 24px; max-width: 880px; margin: 0 auto; }
   .lb-section h2 { font-size: 22px; margin-bottom: 16px; }
   .lb-muted { color: rgba(245,240,255,0.55); font-size: 14px; }
-  .lb-ip { font-family: monospace; font-size: 15px; background: rgba(255,255,255,0.06); display: inline-block; padding: 6px 12px; border-radius: 6px; }
+  .lb-ip { font-family: monospace; font-size: 15px; background: rgba(255,255,255,0.06); display: inline-block; padding: 6px 12px; border-radius: 6px; margin-bottom: 10px; }
+  .lb-status-online { color: #3fcf8e; font-weight: 600; }
+  .lb-status-offline { color: #877d98; font-weight: 600; }
   .lb-btn { display: inline-block; background: ${primary}; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: 600; text-decoration: none; }
   .lb-btn-small { padding: 8px 16px; font-size: 13px; margin-right: 8px; }
   .lb-store-grid, .lb-staff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }

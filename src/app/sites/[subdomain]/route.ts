@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { renderWebsiteHtml, type WebsiteDocument, type ServerInfoData } from '@/lib/site-renderer'
+import { getServerStatus } from '@/lib/server-status'
 
 // Public, unauthenticated route handler (not a React page) - this is the actual "published
 // website" (spec Step 16/17). A route handler, not a page, so the raw rendered HTML is returned
@@ -25,10 +26,19 @@ export async function GET(_request: NextRequest, { params }: { params: { subdoma
     return new NextResponse('Not found', { status: 404 })
   }
 
+  // Only actually fetched when the site's document has a serverStatus section AND an IP is
+  // configured - no point making an outbound call a page never uses.
+  const sections = Array.isArray((website.currentVersion?.content as WebsiteDocument | undefined)?.sections)
+    ? (website.currentVersion!.content as WebsiteDocument).sections!
+    : []
+  const needsStatus = sections.some((s) => s.type === 'serverStatus')
+  const serverStatus = needsStatus ? await getServerStatus(website.serverInfo?.javaIp) : undefined
+
   const html = renderWebsiteHtml(website.currentVersion?.content as WebsiteDocument | undefined, {
     storePackages: website.storePackages,
     tebexStoreUrl: website.tebexIntegration?.storeUrl ?? null,
     serverInfo: (website.serverInfo as unknown as ServerInfoData) ?? null,
+    serverStatus,
   })
 
   return new NextResponse(html, {

@@ -210,6 +210,29 @@ button {
   font-size: 15px;
   font-weight: 600;
   margin-bottom: 4px;
+  cursor: text;
+}
+
+.website-card-rename-input {
+  width: 100%;
+  background: #110d19;
+  border: 1px solid #7b3ff2;
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: #f5f0ff;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.website-card-live-link {
+  display: inline-block;
+  font-size: 11px;
+  color: #5ec4ff !important;
+  background: rgba(94, 196, 255, 0.1);
+  padding: 3px 8px;
+  border-radius: 5px;
+  margin-bottom: 10px;
 }
 
 .website-card-status {
@@ -940,4 +963,94 @@ button {
   font-size: 12px;
   color: #b6adc5;
   margin-bottom: 10px;
+}
+
+/* ---------- Version history panel ---------- */
+
+.history-panel-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  z-index: 50;
+}
+
+.history-panel {
+  width: 360px;
+  max-width: 100%;
+  height: 100%;
+  background: #0a0810;
+  border-left: 1px solid rgba(185, 164, 220, 0.14);
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.history-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.history-panel-header h2 {
+  font-size: 16px;
+}
+
+.history-panel-header button {
+  background: none;
+  border: none;
+  color: #b6adc5;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(185, 164, 220, 0.14);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.history-item-current {
+  border-color: rgba(123, 63, 242, 0.4);
+  background: rgba(123, 63, 242, 0.08);
+}
+
+.history-item-date {
+  display: block;
+  font-size: 11px;
+  color: #877d98;
+  margin-top: 2px;
+}
+
+.history-item-prompt {
+  font-size: 12px;
+  color: #b6adc5;
+  margin-top: 6px;
+  font-style: italic;
+}
+
+.history-current-badge {
+  font-size: 10px;
+  background: rgba(123, 63, 242, 0.25);
+  color: #c0a3ff;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+  white-space: nowrap;
 }
