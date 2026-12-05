@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { BrandLogo } from '@/components/brand-logo'
 import { CanvasEditor } from './canvas-editor'
 import {
   renderWebsiteHtml,
@@ -276,6 +277,9 @@ export function BuilderWorkspace({
     <div className="builder">
       <header className="builder-topbar">
         <div className="builder-topbar-left">
+          <Link href="/dashboard" className="builder-brand-link" aria-label="Lumen Build home">
+            <BrandLogo size={26} />
+          </Link>
           <Link href="/dashboard" className="builder-back">
             ← Dashboard
           </Link>

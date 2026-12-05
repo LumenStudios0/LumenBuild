@@ -3,6 +3,8 @@
 import { signIn } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
+import { BrandLogo } from '@/components/brand-logo'
+import { DiscordLogo, GoogleLogo } from '@/components/provider-logos'
 
 const ERROR_MESSAGES: Record<string, string> = {
   OAuthAccountNotLinked: 'That email is already used with a different sign-in method.',
@@ -32,6 +34,9 @@ function SignInForm() {
   return (
     <main className="signin-page">
       <div className="signin-card">
+        <div className="signin-brand">
+          <BrandLogo size={56} />
+        </div>
         <h1>Lumen Build</h1>
         <p className="signin-tagline">AI websites for Minecraft servers, built in minutes.</p>
 
@@ -43,6 +48,7 @@ function SignInForm() {
           disabled={pendingProvider !== null}
           onClick={() => handleSignIn('google')}
         >
+          <GoogleLogo />
           {pendingProvider === 'google' ? 'Connecting…' : 'Continue with Google'}
         </button>
 
@@ -52,6 +58,7 @@ function SignInForm() {
           disabled={pendingProvider !== null}
           onClick={() => handleSignIn('discord')}
         >
+          <DiscordLogo />
           {pendingProvider === 'discord' ? 'Connecting…' : 'Continue with Discord'}
         </button>
 

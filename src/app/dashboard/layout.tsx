@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BrandLogo } from '@/components/brand-logo'
 
 // Spec Step 4: a sidebar that "should remain consistent throughout the application". Shared by
 // every /dashboard/* page via this layout rather than copy-pasted into each one.
@@ -6,7 +7,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="dashboard-shell">
       <nav className="dashboard-sidebar">
-        <div className="dashboard-sidebar-brand">Lumen Build</div>
+        <div className="dashboard-sidebar-brand">
+          <BrandLogo size={28} /> Lumen Build
+        </div>
         <Link href="/dashboard" className="dashboard-sidebar-link">
           Dashboard
         </Link>

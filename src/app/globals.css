@@ -1402,3 +1402,7 @@ button {
 .ticket-attachment img { max-width: 320px; max-height: 240px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); display: block; margin-bottom: 4px; }
 .ticket-attachment a { color: #c0a3ff; font-size: 13px; }
 .ticket-new select, .ticket-reply select { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 10px; color: #f5f0ff; }
+.dashboard-sidebar-brand { display: flex; align-items: center; gap: 8px; }
+.signin-brand { display: flex; justify-content: center; margin-bottom: 8px; }
+.signin-btn { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.builder-brand-link { display: flex; align-items: center; }
