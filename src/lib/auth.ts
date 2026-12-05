@@ -22,6 +22,8 @@ export const authOptions: NextAuthOptions = {
     DiscordProvider({
       clientId: process.env.DISCORD_CLIENT_ID ?? '',
       clientSecret: process.env.DISCORD_CLIENT_SECRET ?? '',
+      // Required by the OIDC provider check; without it Discord sign-in fails with "issuer must be configured".
+      issuer: 'https://discord.com',
     }),
   ],
   pages: {
