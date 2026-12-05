@@ -6,6 +6,8 @@ import { getCreditSummary } from '@/lib/tokens'
 import { parseAllowedModels } from '@/lib/ai/models'
 import { CheckoutPanel } from './checkout-panel'
 import { PRICE_INFO, SUBSCRIPTION_PRICE_IDS } from '@/lib/billing'
+import { expireTrialIfNeeded } from '@/lib/trials'
+import { RedeemCode } from './redeem-code'
 
 function describeRefillCadence(hours: number): string {
   if (hours === 24) return 'resets daily'
@@ -21,6 +23,8 @@ export default async function SubscriptionPage() {
   const session = await getServerSession(authOptions)
   if (!session?.user) redirect('/sign-in')
   const userId = (session.user as { id: string }).id
+
+  await expireTrialIfNeeded(userId)
 
   const [subscription, plans, creditSummary] = await Promise.all([
     db.userSubscription.findUnique({ where: { userId }, include: { plan: true } }),

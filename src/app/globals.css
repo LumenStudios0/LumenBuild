@@ -1366,3 +1366,29 @@ button {
 .store-editor input, .store-editor textarea, .store-editor select { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 8px 10px; color: #f5f0ff; font: inherit; }
 .store-editor-pkg .store-editor-actions { margin-left: auto; }
 .store-editor-connect { padding: 10px 16px; border-radius: 10px; border: none; background: linear-gradient(90deg, #7b3ff2, #a970ff); color: #fff; font-weight: 600; cursor: pointer; }
+
+/* ---------- Admin members ---------- */
+.admin-members-search { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-members-search input { flex: 1 1 260px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 10px; color: #f5f0ff; }
+.admin-members-search button { padding: 8px 14px; border-radius: 8px; border: none; background: linear-gradient(90deg, #7b3ff2, #a970ff); color: #fff; font-weight: 600; cursor: pointer; }
+.admin-members-table { display: flex; flex-direction: column; overflow-x: auto; }
+.admin-members-row { display: grid; grid-template-columns: 2fr 2fr 1fr 0.6fr 1.4fr 1fr; gap: 12px; align-items: center; padding: 10px 4px; border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 13px; color: #d8d0e6; min-width: 760px; }
+.admin-members-head { color: #877d98; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; }
+.admin-members-id { display: block; color: #877d98; font-size: 11px; word-break: break-all; }
+.admin-members-disabled { opacity: 0.6; }
+.admin-members-row select { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 6px 8px; color: #f5f0ff; }
+.review-row { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.review-row textarea { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 10px; color: #f5f0ff; font: inherit; }
+
+/* ---------- Support tickets ---------- */
+.ticket-new { display: flex; flex-direction: column; gap: 8px; }
+.ticket-new input, .ticket-reply textarea, .ticket-new textarea { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 10px; color: #f5f0ff; font: inherit; }
+.ticket-new button, .ticket-reply button { align-self: flex-start; padding: 8px 14px; border-radius: 8px; border: none; background: linear-gradient(90deg, #7b3ff2, #a970ff); color: #fff; font-weight: 600; cursor: pointer; }
+.ticket-thread-head { display: flex; align-items: center; gap: 12px; }
+.ticket-messages { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.ticket-message { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px 14px; }
+.ticket-message-staff { border-color: rgba(123,63,242,0.4); background: rgba(123,63,242,0.08); }
+.ticket-message small { color: #877d98; }
+.ticket-message p { margin: 6px 0 0; white-space: pre-wrap; }
+.ticket-reply { display: flex; flex-direction: column; gap: 8px; }
+.ticket-reply textarea { width: 100%; }

@@ -28,6 +28,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <Link href="/dashboard/help" className="dashboard-sidebar-link">
           Help &amp; Support
         </Link>
+        <Link href="/dashboard/support" className="dashboard-sidebar-link">
+          My Tickets
+        </Link>
       </nav>
       <div className="dashboard-shell-content">{children}</div>
     </div>

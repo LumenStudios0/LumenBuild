@@ -29,6 +29,8 @@ model User {
 
   // true only for Lumen staff; checked server-side on every admin route, never trusted from the client
   isAdmin Boolean @default(false)
+  // Staff position (see src/lib/staff.ts). Null on a staff account = legacy admin, treated as OWNER.
+  staffRole StaffRole?
   // set true to block sign-in / API usage without deleting the account or its data
   disabled      Boolean   @default(false)
   disabledAt    DateTime?
@@ -43,8 +45,19 @@ model User {
   websites       Website[]
   systemLogs     SystemLog[]
   adminActions   AdminActionLog[] @relation("AdminActor")
+  supportTickets   SupportTicket[]
+  trialRedemptions TrialRedemption[]
 
   @@map("users")
+}
+
+enum StaffRole {
+  OWNER
+  STUDIO_LEAD
+  DEVELOPER
+  SUPPORT_3
+  SUPPORT_2
+  SUPPORT_1
 }
 
 model Account {
@@ -123,6 +136,7 @@ model SubscriptionPlan {
   updatedAt         DateTime @updatedAt
 
   subscriptions UserSubscription[]
+  trialCodes    TrialCode[]
 
   @@map("subscription_plans")
 }
@@ -136,6 +150,8 @@ model UserSubscription {
   startedAt DateTime @default(now())
   renewsAt  DateTime? // next monthly token reset date
   cancelAtPeriodEnd Boolean @default(false)
+  // Set when a free trial (from a code or a staff grant) is active. Past this time the plan reverts to Free.
+  trialEndsAt DateTime?
 
   // Populated once Stripe is wired up; null during beta.
   stripeCustomerId     String?
@@ -232,6 +248,11 @@ model Website {
   serverInfo WebsiteServerInfo?
 
   currentVersionId String?  @unique
+  reviewStatus     ReviewStatus @default(NONE)
+  reviewRequestedAt DateTime?
+  reviewedAt       DateTime?
+  reviewNote       String?  @db.Text
+  reviewedById     String?
   currentVersion   WebsiteVersion? @relation("CurrentVersion", fields: [currentVersionId], references: [id])
   versions         WebsiteVersion[] @relation("AllVersions")
 
@@ -251,6 +272,81 @@ model Website {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("websites")
+}
+
+enum ReviewStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TicketStatus {
+  OPEN
+  WAITING_STAFF
+  WAITING_USER
+  CLOSED
+}
+
+// Support tickets. priorityRank follows the customer's plan (1 = Ultra ... 4 = Free) at creation time.
+model SupportTicket {
+  id           String       @id @default(cuid())
+  userId       String
+  subject      String
+  status       TicketStatus @default(OPEN)
+  priorityRank Int          @default(4)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages TicketMessage[]
+
+  @@map("support_tickets")
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  authorId  String
+  isStaff   Boolean  @default(false)
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@map("ticket_messages")
+}
+
+// A code that grants a free trial of one plan. Staff create these; customers redeem them on the subscription page.
+model TrialCode {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  planId      String
+  days        Int
+  maxUses     Int       @default(1)
+  uses        Int       @default(0)
+  expiresAt   DateTime?
+  active      Boolean   @default(true)
+  createdById String
+  createdAt   DateTime  @default(now())
+
+  plan        SubscriptionPlan   @relation(fields: [planId], references: [id])
+  redemptions TrialRedemption[]
+
+  @@map("trial_codes")
+}
+
+model TrialRedemption {
+  id        String   @id @default(cuid())
+  codeId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  code TrialCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([codeId, userId])
+  @@map("trial_redemptions")
 }
 
 enum WebsiteStatus {

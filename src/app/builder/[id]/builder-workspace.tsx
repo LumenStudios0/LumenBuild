@@ -147,6 +147,13 @@ export function BuilderWorkspace({
         setPublishError(body.error || 'Could not update publish status.')
         return
       }
+      if (body.review === 'PENDING') {
+        setPublished(false)
+        setPublishError(
+          `Submitted for review. You are position ${body.position ?? '—'} in the queue, about ${body.etaMinutes ?? '—'} minutes.`,
+        )
+        return
+      }
       setPublished(Boolean(body.published))
     } catch {
       setPublishError('Network error - please try again.')
