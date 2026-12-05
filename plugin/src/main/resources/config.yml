@@ -1,0 +1,12 @@
+# LumenBuild plugin configuration.
+# Paste the server token from your LumenBuild dashboard (Store > Server plugin).
+server-token: ""
+
+# The LumenBuild API. Leave this as it is unless LumenBuild support tells you otherwise.
+api-url: "https://lumenbuild.net"
+
+# How often to check for new purchases, in seconds (minimum 2).
+poll-interval-seconds: 5
+
+# How long a delivery's commands may take on the main thread before it is reported as failed.
+command-timeout-seconds: 15

@@ -1,63 +1,49 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { STORE_TEMPLATES, type StoreTemplateKey } from '@/lib/store-templates'
+import { isSafeHttpsUrl } from '@/lib/url-safety'
+import { PackageForm } from './store-package-form'
+import { formatPrice, percentOff, type EditorCategory, type EditorPackage, type PackageValues } from './store-types'
 
-function parseLimit(value: string): number | null {
-  const trimmed = value.trim()
-  if (!trimmed) return null
-  const n = Number(trimmed)
-  return Number.isInteger(n) && n > 0 ? n : null
-}
-
-export interface EditorCategory {
-  id: string
-  name: string
-  sortOrder: number
-}
-
-export interface EditorPackage {
-  id: string
-  name: string
-  description: string
-  priceCents: number
-  featured: boolean
-  visible: boolean
-  categoryId: string | null
-  parentId: string | null
-  sortOrder: number
-  globalLimit: number | null
-}
+export type { EditorCategory, EditorPackage } from './store-types'
 
 interface Props {
   websiteId: string
   subdomain: string
   payoutsReady: boolean
   hasStripeAccount: boolean
+  published: boolean
+  hasServerToken: boolean
   template: StoreTemplateKey
   categories: EditorCategory[]
   packages: EditorPackage[]
 }
 
-function dollarsToCents(value: string): number | null {
-  const n = Number.parseFloat(value)
-  if (!Number.isFinite(n) || n < 0) return null
-  return Math.round(n * 100)
-}
+const bySort = <T extends { sortOrder: number }>(a: T, b: T) => a.sortOrder - b.sortOrder
 
-function formatPrice(cents: number) {
-  return `$${(cents / 100).toFixed(2)}`
-}
-
-export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccount, template, categories, packages }: Props) {
+// The shop editor. Everything here saves straight away; the preview on the right updates after each change.
+export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccount, published, hasServerToken, template, categories, packages }: Props) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [query, setQuery] = useState('')
   const [newCategory, setNewCategory] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [adding, setAdding] = useState<{ categoryId: string | null; parentId: string | null } | null>(null)
+  const [newToken, setNewToken] = useState<string | null>(null)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [dropKey, setDropKey] = useState<string | null>(null)
+  const [previewKey, setPreviewKey] = useState(0)
+  const [previewWidth, setPreviewWidth] = useState<'desktop' | 'phone'>('desktop')
 
   const base = `/api/websites/${websiteId}`
+
+  // Every change reloads the preview so it matches what is saved.
+  useEffect(() => {
+    setPreviewKey((k) => k + 1)
+  }, [packages, categories, template])
 
   async function call(path: string, init: RequestInit, failMessage: string): Promise<boolean> {
     setBusy(true)
@@ -82,15 +68,33 @@ export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccou
     }
   }
 
-  async function pickTemplate(key: StoreTemplateKey) {
-    await call('/store-template', { method: 'PATCH', body: JSON.stringify({ template: key }) }, 'Could not change template')
-  }
+  // ---- Derived data -------------------------------------------------------
+
+  const catIds = new Set(categories.map((c) => c.id))
+  const effectiveCategory = (p: EditorPackage) => (p.categoryId && catIds.has(p.categoryId) ? p.categoryId : null)
+  const mains = packages.filter((p) => !p.parentId)
+  const groupMains = (categoryId: string | null) =>
+    mains.filter((p) => effectiveCategory(p) === categoryId).sort(bySort)
+  const optionsOf = (id: string) => packages.filter((p) => p.parentId === id).sort(bySort)
+  const listFor = (p: EditorPackage) => (p.parentId ? optionsOf(p.parentId) : groupMains(effectiveCategory(p)))
+  const matches = (p: EditorPackage) => !query.trim() || p.name.toLowerCase().includes(query.trim().toLowerCase())
+  const hiddenCount = packages.filter((p) => !p.visible).length
+
+  const steps = [
+    { done: payoutsReady, label: 'Connect payouts with Stripe', anchor: 'payouts' },
+    { done: categories.length > 0, label: 'Create a category', anchor: 'shop' },
+    { done: mains.length > 0, label: 'Add your first package', anchor: 'shop' },
+    { done: published, label: 'Publish your site so buyers can see the shop', anchor: null },
+    { done: hasServerToken, label: 'Install the server plugin to deliver purchases automatically (optional)', anchor: 'plugin' },
+  ]
+
+  // ---- Categories ---------------------------------------------------------
 
   async function addCategory(e: FormEvent) {
     e.preventDefault()
     const name = newCategory.trim()
     if (!name) return
-    if (await call('/store-categories', { method: 'POST', body: JSON.stringify({ name }) }, 'Could not add category')) {
+    if (await call('/store-categories', { method: 'POST', body: JSON.stringify({ name }) }, 'Could not add the category')) {
       setNewCategory('')
     }
   }
@@ -98,7 +102,11 @@ export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccou
   async function renameCategory(id: string, name: string) {
     const trimmed = name.trim()
     if (!trimmed) return
-    await call(`/store-categories/${id}`, { method: 'PATCH', body: JSON.stringify({ name: trimmed }) }, 'Could not rename category')
+    await call(`/store-categories/${id}`, { method: 'PATCH', body: JSON.stringify({ name: trimmed }) }, 'Could not rename the category')
+  }
+
+  async function setCategoryVisible(cat: EditorCategory) {
+    await call(`/store-categories/${cat.id}`, { method: 'PATCH', body: JSON.stringify({ visible: !cat.visible }) }, 'Could not change the category')
   }
 
   async function moveCategory(index: number, direction: -1 | 1) {
@@ -110,270 +118,483 @@ export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccou
   }
 
   async function deleteCategory(id: string) {
-    if (!window.confirm('Delete this category? Its packages stay in the shop under "More".')) return
-    await call(`/store-categories/${id}`, { method: 'DELETE' }, 'Could not delete category')
+    if (!window.confirm('Delete this category? Its packages move to "More" and stay in the shop.')) return
+    await call(`/store-categories/${id}`, { method: 'DELETE' }, 'Could not delete the category')
   }
 
-  async function addPackage(e: FormEvent<HTMLFormElement>, parentId: string | null, categoryId: string | null) {
-    e.preventDefault()
-    const form = e.currentTarget
-    const data = new FormData(form)
-    const name = String(data.get('name') ?? '').trim()
-    const cents = dollarsToCents(String(data.get('price') ?? ''))
-    if (!name) return setError('Give it a name')
-    if (cents === null) return setError('Enter a valid price')
+  // ---- Packages -----------------------------------------------------------
+
+  async function savePackage(values: PackageValues, editing: EditorPackage | null) {
+    if (editing) {
+      const ok = await call(`/store-packages/${editing.id}`, { method: 'PATCH', body: JSON.stringify(values) }, 'Could not save the package')
+      if (ok) setEditingId(null)
+      return ok
+    }
+    if (!adding) return false
     const ok = await call(
       '/store-packages',
       {
         method: 'POST',
-        body: JSON.stringify({
-          name,
-          priceCents: cents,
-          description: String(data.get('description') ?? '').trim() || null,
-          featured: data.get('featured') === 'on',
-          parentId,
-          categoryId: parentId ? null : categoryId,
-        }),
+        body: JSON.stringify({ ...values, parentId: adding.parentId, categoryId: adding.parentId ? undefined : adding.categoryId }),
       },
-      'Could not add package',
+      'Could not add the package',
     )
-    if (ok) form.reset()
+    if (ok) setAdding(null)
+    return ok
   }
 
-  async function updatePackage(id: string, patch: Partial<EditorPackage>) {
-    return call(`/store-packages/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }, 'Could not update package')
+  async function setVisible(p: EditorPackage) {
+    await call(`/store-packages/${p.id}`, { method: 'PATCH', body: JSON.stringify({ visible: !p.visible }) }, 'Could not change the package')
   }
 
-  async function deletePackage(id: string) {
-    if (!window.confirm('Delete this package and its options?')) return
-    await call(`/store-packages/${id}`, { method: 'DELETE' }, 'Could not delete package')
+  async function duplicate(p: EditorPackage) {
+    await call(`/store-packages/${p.id}/duplicate`, { method: 'POST' }, 'Could not duplicate the package')
   }
 
-  async function movePackage(pkg: EditorPackage, siblings: EditorPackage[], direction: -1 | 1) {
-    const list = [...siblings].sort((a, b) => a.sortOrder - b.sortOrder)
-    const i = list.findIndex((p) => p.id === pkg.id)
+  async function deletePackage(p: EditorPackage) {
+    const what = p.parentId ? 'this option' : 'this package and its options'
+    if (!window.confirm(`Delete ${what}? Past purchases are kept.`)) return
+    await call(`/store-packages/${p.id}`, { method: 'DELETE' }, 'Could not delete the package')
+  }
+
+  async function saveOrder(items: Array<{ id: string; sortOrder: number; categoryId?: string | null }>) {
+    await call('/store-order', { method: 'PATCH', body: JSON.stringify({ items }) }, 'Could not save the new order')
+  }
+
+  async function moveBy(p: EditorPackage, direction: -1 | 1) {
+    const list = listFor(p)
+    const i = list.findIndex((x) => x.id === p.id)
     const j = i + direction
     if (i < 0 || j < 0 || j >= list.length) return
-    ;[list[i], list[j]] = [list[j], list[i]]
-    for (let k = 0; k < list.length; k++) {
-      if (list[k].sortOrder !== k) await updatePackage(list[k].id, { sortOrder: k } as Partial<EditorPackage>)
-    }
+    const next = [...list]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    await saveOrder(next.map((x, k) => ({ id: x.id, sortOrder: k })))
   }
 
-  async function saveEdit(e: FormEvent<HTMLFormElement>, pkg: EditorPackage) {
+  // ---- Drag and drop ------------------------------------------------------
+
+  const draggedPackage = () => packages.find((p) => p.id === dragId) ?? null
+
+  function startDrag(e: DragEvent, p: EditorPackage) {
+    setDragId(p.id)
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', p.id)
+  }
+
+  function endDrag() {
+    setDragId(null)
+    setDropKey(null)
+  }
+
+  // Over another package in the same list: reorder there.
+  function overRow(e: DragEvent, target: EditorPackage) {
+    const dragged = draggedPackage()
+    if (!dragged || dragged.id === target.id) return
+    const sameList = dragged.parentId ? dragged.parentId === target.parentId : !target.parentId && effectiveCategory(dragged) === effectiveCategory(target)
+    if (!sameList) return
     e.preventDefault()
-    const data = new FormData(e.currentTarget)
-    const name = String(data.get('name') ?? '').trim()
-    const cents = dollarsToCents(String(data.get('price') ?? ''))
-    if (!name || cents === null) return setError('Name and a valid price are required')
-    const ok = await updatePackage(pkg.id, {
-      name,
-      priceCents: cents,
-      description: String(data.get('description') ?? '').trim() || null,
-      featured: data.get('featured') === 'on',
-      globalLimit: parseLimit(String(data.get('globalLimit') ?? '')),
-      ...(pkg.parentId === null && data.get('categoryId')
-        ? { categoryId: String(data.get('categoryId')) }
-        : {}),
-    } as Partial<EditorPackage>)
-    if (ok) setEditingId(null)
+    setDropKey(target.id)
   }
 
-  const mains = packages.filter((p) => !p.parentId)
-  const optionsOf = (id: string) => packages.filter((p) => p.parentId === id)
-  const uncategorized = mains.filter((p) => !p.categoryId || !categories.some((c) => c.id === p.categoryId))
-
-  function siblingsOf(categoryId: string | null) {
-    return mains.filter((p) => p.categoryId === categoryId).sort((a, b) => a.sortOrder - b.sortOrder)
+  async function dropOnRow(e: DragEvent, target: EditorPackage) {
+    e.preventDefault()
+    const dragged = draggedPackage()
+    endDrag()
+    if (!dragged || dragged.id === target.id) return
+    const sameList = dragged.parentId ? dragged.parentId === target.parentId : !target.parentId && effectiveCategory(dragged) === effectiveCategory(target)
+    if (!sameList) return
+    const list = listFor(target)
+    const from = list.findIndex((p) => p.id === dragged.id)
+    const to = list.findIndex((p) => p.id === target.id)
+    if (from < 0 || to < 0) return
+    const next = [...list]
+    const [item] = next.splice(from, 1)
+    next.splice(to, 0, item)
+    await saveOrder(next.map((p, k) => ({ id: p.id, sortOrder: k })))
   }
 
-  function renderPackage(pkg: EditorPackage, categoryId: string | null) {
-    const options = optionsOf(pkg.id)
-    const isEditing = editingId === pkg.id
+  // Over a category header: a main package can move into that category.
+  function overCategory(e: DragEvent, categoryId: string | null) {
+    const dragged = draggedPackage()
+    if (!dragged || dragged.parentId || effectiveCategory(dragged) === categoryId) return
+    e.preventDefault()
+    setDropKey(`cat:${categoryId ?? 'none'}`)
+  }
+
+  async function dropOnCategory(e: DragEvent, categoryId: string | null) {
+    e.preventDefault()
+    const dragged = draggedPackage()
+    endDrag()
+    if (!dragged || dragged.parentId || effectiveCategory(dragged) === categoryId) return
+    const from = listFor(dragged).filter((p) => p.id !== dragged.id)
+    const to = groupMains(categoryId).filter((p) => p.id !== dragged.id)
+    const items: Array<{ id: string; sortOrder: number; categoryId?: string | null }> = [
+      ...from.map((p, k) => ({ id: p.id, sortOrder: k })),
+      ...to.map((p, k) => ({ id: p.id, sortOrder: k })),
+      { id: dragged.id, sortOrder: to.length, categoryId },
+    ]
+    await saveOrder(items)
+  }
+
+  // ---- Rendering ----------------------------------------------------------
+
+  function renderRow(p: EditorPackage, isOption: boolean) {
+    if (!matches(p) && !optionsOf(p.id).some(matches)) return null
+    const list = listFor(p)
+    const index = list.findIndex((x) => x.id === p.id)
+    const soldOut = p.globalLimit !== null && p.soldCount >= p.globalLimit
+    const left = p.globalLimit === null ? null : Math.max(0, p.globalLimit - p.soldCount)
+    const was = p.compareAtCents && p.compareAtCents > p.priceCents ? p.compareAtCents : null
+    const commandCount = p.deliveryCommands.length
+    const options = isOption ? [] : optionsOf(p.id)
+    const classes = [
+      'store-row',
+      isOption ? 'store-row-option' : '',
+      p.visible ? '' : 'store-row-hidden',
+      dropKey === p.id ? 'store-row-drop' : '',
+      dragId === p.id ? 'store-row-dragging' : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+
     return (
-      <div key={pkg.id} className={`store-editor-pkg${pkg.visible ? '' : ' store-editor-pkg-hidden'}`}>
-        {isEditing ? (
-          <form className="store-editor-form" onSubmit={(e) => saveEdit(e, pkg)}>
-            <input name="name" defaultValue={pkg.name} maxLength={60} required />
-            <input name="price" defaultValue={(pkg.priceCents / 100).toFixed(2)} inputMode="decimal" required />
-            <textarea name="description" defaultValue={pkg.description} maxLength={500} rows={2} placeholder="Description" />
-            {pkg.parentId === null && (
-              <select name="categoryId" defaultValue={categoryId ?? ''}>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <label className="store-editor-check">
-              <input type="checkbox" name="featured" defaultChecked={pkg.featured} /> Featured
-            </label>
-            <input name="globalLimit" defaultValue={pkg.globalLimit ?? ''} inputMode="numeric" placeholder="Total sales limit (blank = unlimited)" />
-            <div className="store-editor-actions">
-              <button type="submit" disabled={busy}>Save</button>
-              <button type="button" onClick={() => setEditingId(null)}>Cancel</button>
-            </div>
-          </form>
+      <div key={p.id} className="store-item">
+        {editingId === p.id ? (
+          <PackageForm
+            mode="edit"
+            isOption={isOption}
+            initial={{ ...p, categoryId: effectiveCategory(p) }}
+            categories={categories}
+            busy={busy}
+            onSave={(values) => savePackage(values, p)}
+            onCancel={() => setEditingId(null)}
+          />
         ) : (
-          <div className="store-editor-row">
-            <div className="store-editor-info">
-              <strong>{pkg.name}</strong>
-              {pkg.featured && <span className="store-editor-tag">Featured</span>}
-              {pkg.globalLimit !== null && <span className="store-editor-tag">Limit {pkg.globalLimit}</span>}
-              {!pkg.visible && <span className="store-editor-tag">Hidden</span>}
-              {pkg.description && <small>{pkg.description}</small>}
+          <div
+            className={classes}
+            draggable={!busy}
+            onDragStart={(e) => startDrag(e, p)}
+            onDragEnd={endDrag}
+            onDragOver={(e) => overRow(e, p)}
+            onDrop={(e) => dropOnRow(e, p)}
+          >
+            <span className="store-handle" title="Drag to reorder" aria-hidden>
+              ⋮⋮
+            </span>
+            {isSafeHttpsUrl(p.imageUrl) ? (
+              <img className="store-thumb" src={p.imageUrl} alt="" referrerPolicy="no-referrer" />
+            ) : (
+              <span className="store-thumb store-thumb-empty" aria-hidden>
+                {p.name.charAt(0).toUpperCase() || '?'}
+              </span>
+            )}
+            <div className="store-row-info">
+              <div className="store-row-title">
+                <strong>{p.name}</strong>
+                {p.badge && <span className="store-pill store-pill-badge">{p.badge}</span>}
+                {p.featured && !isOption && <span className="store-pill">Featured</span>}
+                {!p.visible && <span className="store-pill store-pill-muted">Hidden</span>}
+                {soldOut && <span className="store-pill store-pill-warn">Sold out</span>}
+              </div>
+              <small>{p.description || (isOption ? 'Option' : 'No description')}</small>
+              <small className="store-row-stats">
+                {p.soldCount} sold
+                {left !== null && !soldOut ? ` · ${left} left of ${p.globalLimit}` : ''}
+                {' · '}
+                {commandCount > 0 ? `${commandCount} server command${commandCount === 1 ? '' : 's'}` : 'no server commands'}
+              </small>
             </div>
-            <span className="store-editor-price">{formatPrice(pkg.priceCents)}</span>
-            <div className="store-editor-actions">
-              <button type="button" disabled={busy || siblingsOf(categoryId).findIndex((p) => p.id === pkg.id) === 0} onClick={() => movePackage(pkg, siblingsOf(categoryId), -1)}>↑</button>
-              <button type="button" disabled={busy || siblingsOf(categoryId).findIndex((p) => p.id === pkg.id) === siblingsOf(categoryId).length - 1} onClick={() => movePackage(pkg, siblingsOf(categoryId), 1)}>↓</button>
-              <button type="button" onClick={() => setEditingId(pkg.id)}>Edit</button>
-              <button type="button" disabled={busy} onClick={() => updatePackage(pkg.id, { visible: !pkg.visible })}>
-                {pkg.visible ? 'Hide' : 'Show'}
+            <div className="store-row-price">
+              {was && <s>{formatPrice(was)}</s>}
+              <strong>{formatPrice(p.priceCents)}</strong>
+              {was && <small className="store-save">-{percentOff(p.priceCents, was)}%</small>}
+            </div>
+            <div className="store-row-actions">
+              <button type="button" disabled={busy || index <= 0} onClick={() => moveBy(p, -1)} title="Move up" aria-label="Move up">
+                ↑
               </button>
-              <button type="button" disabled={busy} onClick={() => deletePackage(pkg.id)}>Delete</button>
+              <button type="button" disabled={busy || index >= list.length - 1} onClick={() => moveBy(p, 1)} title="Move down" aria-label="Move down">
+                ↓
+              </button>
+              <button type="button" disabled={busy} onClick={() => setEditingId(p.id)}>
+                Edit
+              </button>
+              <button type="button" disabled={busy} onClick={() => duplicate(p)} title="Make a hidden copy">
+                Duplicate
+              </button>
+              <button type="button" disabled={busy} onClick={() => setVisible(p)}>
+                {p.visible ? 'Hide' : 'Show'}
+              </button>
+              <button type="button" disabled={busy} onClick={() => deletePackage(p)}>
+                Delete
+              </button>
             </div>
           </div>
         )}
 
         {options.length > 0 && (
-          <ul className="store-editor-options">
-            {options.map((opt) => (
-              <li key={opt.id} className="store-editor-row">
-                <div className="store-editor-info">
-                  <span>↳ {opt.name}</span>
-                  {!opt.visible && <span className="store-editor-tag">Hidden</span>}
-                </div>
-                <span className="store-editor-price">{formatPrice(opt.priceCents)}</span>
-                <div className="store-editor-actions">
-                  <button type="button" disabled={busy} onClick={() => updatePackage(opt.id, { visible: !opt.visible })}>
-                    {opt.visible ? 'Hide' : 'Show'}
-                  </button>
-                  <button type="button" disabled={busy} onClick={() => deletePackage(opt.id)}>Delete</button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="store-options">
+            <small className="store-options-label">Options (buyers pick one of these)</small>
+            {options.map((opt) => renderRow(opt, true))}
+          </div>
         )}
 
-        {pkg.parentId === null && (
-          <form
-            className="store-editor-inline"
-            onSubmit={(e) => addPackage(e, pkg.id, null)}
-          >
-            <input name="name" placeholder="Option name (e.g. 30 days)" maxLength={60} required />
-            <input name="price" placeholder="Price" inputMode="decimal" required />
-            <button type="submit" disabled={busy}>Add option</button>
-          </form>
+        {!isOption && editingId !== p.id && (
+          adding?.parentId === p.id ? (
+            <div className="store-option-add">
+              <PackageForm
+                mode="new"
+                isOption
+                parentName={p.name}
+                categories={categories}
+                busy={busy}
+                onSave={(values) => savePackage(values, null)}
+                onCancel={() => setAdding(null)}
+              />
+            </div>
+          ) : (
+            <button type="button" className="store-add-option" disabled={busy} onClick={() => setAdding({ categoryId: effectiveCategory(p), parentId: p.id })}>
+              + Add option to {p.name}
+            </button>
+          )
         )}
       </div>
     )
   }
 
-  return (
-    <div className="store-editor">
-      {error && <p className="store-editor-error" role="alert">{error}</p>}
-
-      <section className="settings-section">
-        <h2>Template</h2>
-        <p className="settings-section-hint">Pick how your shop looks on your site.</p>
-        <div className="store-editor-templates">
-          {STORE_TEMPLATES.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              className={`store-editor-template${template === t.key ? ' store-editor-template-active' : ''}`}
-              disabled={busy}
-              onClick={() => pickTemplate(t.key)}
-            >
-              <strong>{t.name}</strong>
-              <span>{t.description}</span>
-            </button>
-          ))}
-        </div>
-        <p className="settings-section-hint">
-          <a href={`/sites/${subdomain}`} target="_blank" rel="noopener">Preview your site</a> (published sites only)
-        </p>
-      </section>
-
-      <section className="settings-section">
-        <h2>Get paid</h2>
-        {payoutsReady ? (
-          <p className="settings-section-hint">Payouts are connected. Buy buttons show on your store.</p>
-        ) : (
-          <>
-            <p className="settings-section-hint">
-              Connect payouts through Stripe to sell packages. Stripe handles your identity and bank details on its own secure
-              page; LumenBuild never sees them. You can create a Stripe account there if you don&apos;t have one.
-            </p>
-            <form method="POST" action={`/api/websites/${websiteId}/store-payouts`}>
-              <button type="submit" className="store-editor-connect">
-                {hasStripeAccount ? 'Finish payout setup' : 'Connect payouts with Stripe'}
+  function renderCategory(cat: EditorCategory | null, index: number) {
+    const categoryId = cat?.id ?? null
+    const key = categoryId ?? 'none'
+    const items = groupMains(categoryId)
+    const shown = items.filter((p) => matches(p) || optionsOf(p.id).some(matches))
+    const hiddenHere = items.filter((p) => !p.visible).length
+    const isDropTarget = dropKey === `cat:${key}`
+    return (
+      <section
+        key={key}
+        id={cat ? `cat-${cat.id}` : undefined}
+        className={`store-cat${cat && !cat.visible ? ' store-cat-hidden' : ''}${isDropTarget ? ' store-cat-drop' : ''}`}
+        onDragOver={(e) => overCategory(e, categoryId)}
+        onDrop={(e) => dropOnCategory(e, categoryId)}
+      >
+        <header className="store-cat-head">
+          {cat ? (
+            <input
+              key={`${cat.id}-${cat.name}`}
+              className="store-cat-name"
+              defaultValue={cat.name}
+              maxLength={60}
+              aria-label="Category name"
+              onBlur={(e) => {
+                if (e.target.value.trim() !== cat.name) renameCategory(cat.id, e.target.value)
+              }}
+            />
+          ) : (
+            <h3 className="store-cat-title">More</h3>
+          )}
+          <span className="store-pill">
+            {items.length} package{items.length === 1 ? '' : 's'}
+          </span>
+          {hiddenHere > 0 && <span className="store-pill store-pill-muted">{hiddenHere} hidden</span>}
+          {cat && (
+            <div className="store-row-actions">
+              <button type="button" disabled={busy} onClick={() => setCategoryVisible(cat)}>
+                {cat.visible ? 'Shown in shop' : 'Hidden from shop'}
               </button>
-            </form>
-          </>
+              <button type="button" disabled={busy || index === 0} onClick={() => moveCategory(index, -1)} aria-label="Move category up">
+                ↑
+              </button>
+              <button type="button" disabled={busy || index === categories.length - 1} onClick={() => moveCategory(index, 1)} aria-label="Move category down">
+                ↓
+              </button>
+              <button type="button" disabled={busy} onClick={() => deleteCategory(cat.id)}>
+                Delete
+              </button>
+            </div>
+          )}
+        </header>
+        {cat && !cat.visible && <p className="store-hint">Hidden: buyers cannot see this category or the packages in it.</p>}
+        {!cat && <p className="store-hint">Packages without a category. Drag one onto a category to move it there.</p>}
+
+        <div className="store-list">
+          {shown.length === 0 && <p className="store-empty">{query ? 'Nothing here matches your search.' : 'Nothing here yet. Add a package below, or drag one here.'}</p>}
+          {shown.map((p) => renderRow(p, false))}
+        </div>
+
+        {adding?.parentId === null && adding.categoryId === categoryId ? (
+          <PackageForm
+            mode="new"
+            isOption={false}
+            defaultCategoryId={categoryId}
+            categories={categories}
+            busy={busy}
+            onSave={(values) => savePackage(values, null)}
+            onCancel={() => setAdding(null)}
+          />
+        ) : (
+          <button type="button" className="store-add-btn" disabled={busy} onClick={() => setAdding({ categoryId, parentId: null })}>
+            + Add package to {cat ? cat.name : 'More'}
+          </button>
         )}
       </section>
+    )
+  }
 
-      <section className="settings-section">
-        <h2>Categories</h2>
-        <form className="store-editor-inline" onSubmit={addCategory}>
-          <input
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
-            placeholder="New category (e.g. Ranks)"
-            maxLength={60}
-          />
-          <button type="submit" disabled={busy || !newCategory.trim()}>Add category</button>
-        </form>
-        {categories.length === 0 && <p className="settings-section-hint">No categories yet. Packages will go into a General category automatically.</p>}
-      </section>
+  // "More" holds packages without a category. It is always shown when there are no categories yet,
+  // so a package can still be added straight away.
+  const showMore =
+    categories.length === 0 || mains.some((p) => effectiveCategory(p) === null) || (adding?.parentId === null && adding.categoryId === null)
 
-      {categories.map((cat, index) => {
-        const items = mains.filter((p) => p.categoryId === cat.id)
-        return (
-          <section key={cat.id} className="settings-section store-editor-category">
-            <div className="store-editor-cat-head">
-              <input
-                className="store-editor-cat-name"
-                defaultValue={cat.name}
-                maxLength={60}
-                onBlur={(e) => {
-                  if (e.target.value.trim() !== cat.name) renameCategory(cat.id, e.target.value)
-                }}
-              />
-              <div className="store-editor-actions">
-                <button type="button" disabled={busy || index === 0} onClick={() => moveCategory(index, -1)}>↑</button>
-                <button type="button" disabled={busy || index === categories.length - 1} onClick={() => moveCategory(index, 1)}>↓</button>
-                <button type="button" disabled={busy} onClick={() => deleteCategory(cat.id)}>Delete</button>
-              </div>
-            </div>
-            {items.length === 0 && <p className="settings-section-hint">No packages in this category yet.</p>}
-            {items.map((pkg) => renderPackage(pkg, cat.id))}
-            <form className="store-editor-add" onSubmit={(e) => addPackage(e, null, cat.id)}>
-              <h3>Add package to {cat.name}</h3>
-              <div className="store-editor-form-grid">
-                <input name="name" placeholder="Package name" maxLength={60} required />
-                <input name="price" placeholder="Price (e.g. 9.99)" inputMode="decimal" required />
-              </div>
-              <textarea name="description" placeholder="Description (optional)" maxLength={500} rows={2} />
-              <label className="store-editor-check">
-                <input type="checkbox" name="featured" /> Featured
-              </label>
-              <button type="submit" disabled={busy}>Add package</button>
-            </form>
-          </section>
-        )
-      })}
+  return (
+    <div className="store-shell">
+      <div className="store-main">
+        {error && (
+          <p className="store-editor-error" role="alert">
+            {error}
+          </p>
+        )}
 
-      {uncategorized.length > 0 && (
-        <section className="settings-section store-editor-category">
-          <h2>More</h2>
-          <p className="settings-section-hint">These packages are not in a category. Edit one and pick a category to move it.</p>
-          {uncategorized.map((pkg) => renderPackage(pkg, null))}
+        <section className="settings-section">
+          <h2>Setup steps</h2>
+          <ol className="store-steps">
+            {steps.map((step) => (
+              <li key={step.label} className={step.done ? 'store-step-done' : ''}>
+                <span className="store-step-mark" aria-hidden>
+                  {step.done ? '✓' : '○'}
+                </span>
+                {step.anchor && !step.done ? <a href={`#${step.anchor}`}>{step.label}</a> : <span>{step.label}</span>}
+              </li>
+            ))}
+          </ol>
         </section>
-      )}
+
+        <section className="settings-section" id="shop">
+          <div className="store-shop-head">
+            <div>
+              <h2>Your packages</h2>
+              <p className="settings-section-hint">
+                {mains.length} package{mains.length === 1 ? '' : 's'} in {categories.length} categor{categories.length === 1 ? 'y' : 'ies'}
+                {hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''}. Drag rows to reorder or move them between categories.
+              </p>
+            </div>
+            <input className="store-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search packages" aria-label="Search packages" />
+          </div>
+
+          <form className="store-editor-inline" onSubmit={addCategory}>
+            <input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="New category, for example Ranks" maxLength={60} aria-label="New category name" />
+            <button type="submit" disabled={busy || !newCategory.trim()}>
+              Add category
+            </button>
+          </form>
+
+          {categories.length === 0 && mains.length === 0 && (
+            <p className="store-empty">Start by adding a category such as Ranks or Keys. Packages go inside categories.</p>
+          )}
+
+          <div className="store-cats">
+            {categories.map((cat, index) => renderCategory(cat, index))}
+            {showMore && renderCategory(null, categories.length)}
+          </div>
+        </section>
+
+        <section className="settings-section" id="payouts">
+          <h2>Get paid</h2>
+          {payoutsReady ? (
+            <p className="settings-section-hint">Payouts are connected. Buy buttons show on your shop.</p>
+          ) : (
+            <>
+              <p className="settings-section-hint">
+                Connect payouts through Stripe to sell packages. Stripe handles your identity and bank details on its own secure page; LumenBuild never sees them.
+              </p>
+              <form method="POST" action={`/api/websites/${websiteId}/store-payouts`}>
+                <button type="submit" className="store-editor-connect">
+                  {hasStripeAccount ? 'Finish payout setup' : 'Connect payouts with Stripe'}
+                </button>
+              </form>
+            </>
+          )}
+        </section>
+
+        <section className="settings-section">
+          <h2>Template</h2>
+          <p className="settings-section-hint">Pick how your shop is laid out.</p>
+          <div className="store-editor-templates">
+            {STORE_TEMPLATES.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                className={`store-editor-template${template === t.key ? ' store-editor-template-active' : ''}`}
+                disabled={busy}
+                onClick={() => call('/store-template', { method: 'PATCH', body: JSON.stringify({ template: t.key }) }, 'Could not change the template')}
+              >
+                <strong>{t.name}</strong>
+                <span>{t.description}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="settings-section" id="plugin">
+          <h2>Server plugin</h2>
+          <p className="settings-section-hint">
+            Install the LumenBuild plugin on your Minecraft server and paste this token into its config. After each payment, the commands you set on the package run on your server.
+            {hasServerToken ? ' A token exists. Creating a new one replaces it, and the old one stops working.' : ''}
+          </p>
+          {newToken && (
+            <div className="store-editor-form">
+              <p className="settings-section-hint">Copy this token now. It will not be shown again.</p>
+              <input readOnly value={newToken} onFocus={(e) => e.currentTarget.select()} />
+            </div>
+          )}
+          <div className="store-editor-actions">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                if (!window.confirm(hasServerToken ? 'Create a new token? The current one stops working.' : 'Create a server token?')) return
+                setBusy(true)
+                setError(null)
+                const res = await fetch(`${base}/server-token`, { method: 'POST' })
+                const data = await res.json().catch(() => ({}))
+                setBusy(false)
+                if (!res.ok) return setError(data.error ?? 'Could not create a token')
+                setNewToken(data.token)
+                router.refresh()
+              }}
+            >
+              {hasServerToken ? 'Create a new token' : 'Create server token'}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <aside className="store-preview-pane" aria-label="Live preview">
+        <div className="store-preview-head">
+          <strong>Live preview</strong>
+          <div className="store-seg">
+            <button type="button" className={previewWidth === 'desktop' ? 'on' : ''} onClick={() => setPreviewWidth('desktop')}>
+              Desktop
+            </button>
+            <button type="button" className={previewWidth === 'phone' ? 'on' : ''} onClick={() => setPreviewWidth('phone')}>
+              Phone
+            </button>
+          </div>
+          <button type="button" onClick={() => setPreviewKey((k) => k + 1)}>
+            Refresh
+          </button>
+        </div>
+        <div className="store-preview-frame" style={{ maxWidth: previewWidth === 'phone' ? 390 : '100%' }}>
+          <iframe key={previewKey} title="Shop preview" src={`${base}/store-preview`} />
+        </div>
+        <p className="store-hint">Buy buttons here do not start checkout. Checkout works on your live site.</p>
+        {published ? (
+          <a href={`/sites/${subdomain}`} target="_blank" rel="noopener">
+            Open live shop
+          </a>
+        ) : (
+          <p className="store-hint">Your site is not published yet, so buyers cannot see the shop.</p>
+        )}
+      </aside>
     </div>
   )
 }

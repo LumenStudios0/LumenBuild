@@ -102,6 +102,8 @@ export function WebsiteCard({ website }: { website: Website }) {
           </button>
           <Link href={`/dashboard/${website.id}/settings`}>Settings</Link>
           <Link href={`/dashboard/${website.id}/store`}>Shop</Link>
+          <Link href={`/dashboard/${website.id}/revenue`}>Revenue</Link>
+          <Link href={`/dashboard/${website.id}/wallet`}>Wallet</Link>
           <button type="button" disabled={busy} className="website-card-delete-btn" onClick={handleDelete}>
             Delete
           </button>

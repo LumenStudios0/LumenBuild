@@ -1,5 +1,6 @@
 import { sanitizeSiteHtml } from '@/lib/html-sanitize'
 import { normalizeStoreTemplate } from '@/lib/store-templates'
+import { isSafeHttpsUrl } from '@/lib/url-safety'
 // Turns the AI's structured JSON website document into a real, standalone HTML page - not a
 // screenshot. Used both for the live editor preview (spec Step 8: "do not use a static screenshot
 // as the website preview") and, later, for whatever actually gets published.
@@ -51,17 +52,27 @@ export interface StorePackageData {
   name: string
   description: string | null
   priceCents: number
+  /** Shown crossed out next to the price when higher than priceCents. */
+  compareAtCents?: number | null
+  /** Short label on the card, e.g. "Best value". */
+  badge?: string | null
   imageUrl: string | null
   featured: boolean
   categoryId?: string | null
   /** Set on subpackages (options) - they render inside their main package's card. */
   parentId?: string | null
   visible?: boolean
+  /** Total sales allowed across all buyers. null means unlimited. */
+  globalLimit?: number | null
+  /** Completed purchases so far. Used with globalLimit to show "Sold out" or "N left". */
+  soldCount?: number
 }
 
 export interface StoreCategoryData {
   id: string
   name: string
+  /** false hides the category and everything in it. Defaults to shown. */
+  visible?: boolean
 }
 
 export interface ServerInfoData {
@@ -96,6 +107,8 @@ export interface RenderContext {
   /** Omitted entirely in the builder preview (no live network calls per keystroke there) - only
    * the public /sites/[subdomain] route fetches this server-side and passes it in. */
   serverStatus?: LiveServerStatus | null
+  /** Owner preview inside the shop editor: Buy buttons are shown but do not go to checkout. */
+  previewMode?: boolean
 }
 
 function escapeHtml(value: unknown): string {
@@ -241,23 +254,68 @@ function formatPrice(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`
 }
 
-function renderStorePackageOptions(subs: StorePackageData[]): string {
+// How many of a limited package are still for sale. null means there is no limit.
+function remainingFor(pkg: StorePackageData): number | null {
+  if (pkg.globalLimit === null || pkg.globalLimit === undefined) return null
+  return Math.max(0, pkg.globalLimit - (pkg.soldCount ?? 0))
+}
+
+function isSoldOut(pkg: StorePackageData): boolean {
+  return remainingFor(pkg) === 0
+}
+
+function renderPriceBlock(pkg: StorePackageData, cls: string): string {
+  const was = pkg.compareAtCents && pkg.compareAtCents > pkg.priceCents ? pkg.compareAtCents : null
+  const save = was ? Math.round(((was - pkg.priceCents) / was) * 100) : 0
+  return `<div class="${cls}">${was ? `<s class="lb-pkg-was">${formatPrice(was)}</s>` : ''}${formatPrice(pkg.priceCents)}${
+    was ? `<span class="lb-pkg-save">Save ${save}%</span>` : ''
+  }</div>`
+}
+
+function renderBadge(pkg: StorePackageData): string {
+  return pkg.badge ? `<span class="lb-badge">${escapeHtml(pkg.badge)}</span>` : ''
+}
+
+function renderPkgImage(pkg: StorePackageData, cls: string): string {
+  return isSafeHttpsUrl(pkg.imageUrl)
+    ? `<img class="${cls}" src="${escapeHtml(pkg.imageUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+    : ''
+}
+
+// The buy control for one package: a Buy button, a sold-out tag, or nothing when payouts are not set up.
+// Preview mode shows the button without a link, so the owner can see it but cannot start a checkout.
+function renderBuyControl(pkg: StorePackageData, ctx: RenderContext, extraClass = ''): string {
+  if (isSoldOut(pkg)) return `<span class="lb-soldout">Sold out</span>`
+  const left = remainingFor(pkg)
+  const leftTag = left !== null && left > 0 && left <= 5 ? `<span class="lb-left">${left} left</span>` : ''
+  if (ctx.previewMode) {
+    return `<span class="lb-btn lb-buy lb-buy-preview ${extraClass}" title="Checkout works on your live site">Buy</span>${leftTag}`
+  }
+  if (!ctx.storePayoutsReady || !ctx.storeBuyBaseUrl || pkg.priceCents < 50) return ''
+  return `<a class="lb-btn lb-buy ${extraClass}" href="${escapeHtml(ctx.storeBuyBaseUrl)}/api/store/buy/${escapeHtml(pkg.id)}">Buy</a>${leftTag}`
+}
+
+function renderStorePackageOptions(subs: StorePackageData[], ctx: RenderContext): string {
   if (subs.length === 0) return ''
   return `<ul class="lb-pkg-options">${subs
-    .map((sub) => `<li><span>${escapeHtml(sub.name)}</span><span>${formatPrice(sub.priceCents)}</span></li>`)
+    .map(
+      (sub) =>
+        `<li><span class="lb-opt-name">${escapeHtml(sub.name)}</span>${renderPriceBlock(sub, 'lb-opt-price')}${renderBuyControl(
+          sub,
+          ctx,
+          'lb-buy-small',
+        )}</li>`,
+    )
     .join('')}</ul>`
 }
 
 // Builds the storefront for the three templates (see src/lib/store-templates.ts). Packages are
-// grouped by category; subpackages appear as options inside their main package.
-function renderBuyButton(pkg: StorePackageData, ctx: RenderContext): string {
-  if (!ctx.storePayoutsReady || !ctx.storeBuyBaseUrl || pkg.priceCents < 50) return ''
-  return `<a class="lb-btn lb-buy" href="${escapeHtml(ctx.storeBuyBaseUrl)}/api/store/buy/${escapeHtml(pkg.id)}">Buy</a>`
-}
-
+// grouped by category; options appear inside their main package. Hidden categories are left out.
 function renderStoreSection(heading: string, ctx: RenderContext): string {
   const template = normalizeStoreTemplate(ctx.storeTemplate)
-  const categories = ctx.storeCategories ?? []
+  const allCategories = ctx.storeCategories ?? []
+  const hidden = new Set(allCategories.filter((cat) => cat.visible === false).map((cat) => cat.id))
+  const categories = allCategories.filter((cat) => !hidden.has(cat.id))
   const all = (ctx.storePackages ?? []).filter((pkg) => pkg.id && pkg.visible !== false)
   const mains = all.filter((pkg) => !pkg.parentId)
   const subsOf = (id: string) => all.filter((pkg) => pkg.parentId === id)
@@ -266,7 +324,7 @@ function renderStoreSection(heading: string, ctx: RenderContext): string {
     .map((cat) => ({ id: cat.id, name: cat.name, items: mains.filter((pkg) => pkg.categoryId === cat.id) }))
     .filter((group) => group.items.length > 0)
   const known = new Set(categories.map((cat) => cat.id))
-  const loose = mains.filter((pkg) => !pkg.categoryId || !known.has(pkg.categoryId))
+  const loose = mains.filter((pkg) => !hidden.has(pkg.categoryId ?? '') && (!pkg.categoryId || !known.has(pkg.categoryId)))
   if (loose.length > 0) groups.push({ id: 'more', name: 'More', items: loose })
 
   if (groups.length === 0) {
@@ -276,22 +334,25 @@ function renderStoreSection(heading: string, ctx: RenderContext): string {
       </section>`
   }
 
-  const card = (pkg: StorePackageData) => `<div class="lb-pkg${pkg.featured ? ' lb-pkg-featured' : ''}">
+  const card = (pkg: StorePackageData) => `<div class="lb-pkg${pkg.featured ? ' lb-pkg-featured' : ''}${isSoldOut(pkg) ? ' lb-pkg-soldout' : ''}">
+        ${renderPkgImage(pkg, 'lb-pkg-img')}
+        ${renderBadge(pkg)}
         <h3>${escapeHtml(pkg.name)}</h3>
         ${pkg.description ? `<p>${escapeHtml(pkg.description)}</p>` : ''}
-        ${renderStorePackageOptions(subsOf(pkg.id))}
-        <div class="lb-pkg-price">${formatPrice(pkg.priceCents)}</div>
-        ${renderBuyButton(pkg, ctx)}
+        ${renderStorePackageOptions(subsOf(pkg.id), ctx)}
+        ${renderPriceBlock(pkg, 'lb-pkg-price')}
+        ${renderBuyControl(pkg, ctx)}
       </div>`
 
   const row = (pkg: StorePackageData) => `<div class="lb-row${pkg.featured ? ' lb-row-featured' : ''}">
+        ${renderPkgImage(pkg, 'lb-row-img')}
         <div class="lb-row-info">
+          ${renderBadge(pkg)}
           <strong>${escapeHtml(pkg.name)}</strong>
           ${pkg.description ? `<small>${escapeHtml(pkg.description)}</small>` : ''}
-          ${renderStorePackageOptions(subsOf(pkg.id))}
+          ${renderStorePackageOptions(subsOf(pkg.id), ctx)}
         </div>
-        <span class="lb-pkg-price">${formatPrice(pkg.priceCents)}</span>
-        ${renderBuyButton(pkg, ctx)}
+        <div class="lb-row-side">${renderPriceBlock(pkg, 'lb-pkg-price')}${renderBuyControl(pkg, ctx)}</div>
       </div>`
 
   if (template === 'sidebar') {
@@ -413,6 +474,20 @@ ${resolvedFont.link ? `<link rel="preconnect" href="https://fonts.gstatic.com" c
   .lb-row-info small { display: block; color: #877d98; margin-top: 4px; }
   .lb-buy { margin-top: 10px; align-self: flex-start; }
   .lb-row .lb-pkg-price { font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .lb-pkg-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 12px; background: rgba(255,255,255,0.04); }
+  .lb-row-img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: rgba(255,255,255,0.04); }
+  .lb-row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .lb-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #fff; background: ${primary}; padding: 3px 9px; border-radius: 999px; margin-bottom: 8px; }
+  .lb-pkg-was { color: #877d98; font-weight: 500; font-size: 0.85em; margin-right: 6px; }
+  .lb-pkg-save { display: inline-block; margin-left: 8px; font-size: 12px; color: #3fcf8e; font-weight: 700; }
+  .lb-soldout { display: inline-block; font-weight: 700; color: #ff8a8a; border: 1px solid rgba(255,138,138,0.4); padding: 8px 14px; border-radius: 8px; margin-top: 10px; align-self: flex-start; }
+  .lb-left { display: block; font-size: 12px; color: #f5c46b; margin-top: 6px; }
+  .lb-buy-preview { opacity: 0.8; cursor: default; }
+  .lb-buy-small { padding: 4px 10px; font-size: 12px; margin: 0 0 0 8px; }
+  .lb-pkg-soldout { opacity: 0.7; }
+  .lb-opt-name { flex: 1; }
+  .lb-opt-price { font-weight: 600; color: #f5f0ff; white-space: nowrap; }
+  .lb-pkg-options li { align-items: center; }
   @media (max-width: 720px) { .lb-shop-layout { grid-template-columns: 1fr; } .lb-shop-nav { position: static; flex-direction: row; flex-wrap: wrap; } }
   .lb-pkg, .lb-staff-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 16px; }
   .lb-pkg-featured { border-color: ${primary}; }

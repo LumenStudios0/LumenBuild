@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 const updateSchema = z.object({
   name: z.string().trim().min(1).max(60).optional(),
   sortOrder: z.number().int().min(0).max(10_000).optional(),
+  visible: z.boolean().optional(),
 })
 
 // Ownership is checked through the parent website, so a category id from another account never resolves.

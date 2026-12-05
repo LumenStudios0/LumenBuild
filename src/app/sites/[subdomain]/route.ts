@@ -18,7 +18,11 @@ export async function GET(_request: NextRequest, { params }: { params: { subdoma
     include: {
       currentVersion: true,
       serverInfo: true,
-      storePackages: { where: { visible: true }, orderBy: { sortOrder: 'asc' } },
+      storePackages: {
+        where: { visible: true },
+        orderBy: { sortOrder: 'asc' },
+        include: { _count: { select: { purchases: true } } },
+      },
       storeCategories: { orderBy: { sortOrder: 'asc' } },
       tebexIntegration: true,
     },
@@ -37,7 +41,7 @@ export async function GET(_request: NextRequest, { params }: { params: { subdoma
   const serverStatus = needsStatus ? await getServerStatus(website.serverInfo?.javaIp) : undefined
 
   const html = renderWebsiteHtml(website.currentVersion?.content as WebsiteDocument | undefined, {
-    storePackages: website.storePackages,
+    storePackages: website.storePackages.map((pkg) => ({ ...pkg, soldCount: pkg._count.purchases })),
     storeCategories: website.storeCategories,
     storeTemplate: website.storeTemplate,
     storePayoutsReady: website.stripePayoutsReady,

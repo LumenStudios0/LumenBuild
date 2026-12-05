@@ -40,9 +40,12 @@ async function recordStorePurchase(checkout: Stripe.Checkout.Session) {
   if (checkout.mode !== 'payment' || checkout.payment_status !== 'paid') return
   const packageId = checkout.metadata?.packageId
   if (!packageId) return
-  const pkg = await db.storePackage.findUnique({ where: { id: packageId }, select: { id: true, websiteId: true } })
+  const pkg = await db.storePackage.findUnique({
+    where: { id: packageId },
+    select: { id: true, websiteId: true, deliveryCommands: true },
+  })
   if (!pkg) return
-  await db.storePurchase.upsert({
+  const purchase = await db.storePurchase.upsert({
     where: { stripeSessionId: checkout.id },
     create: {
       websiteId: pkg.websiteId,
@@ -52,6 +55,17 @@ async function recordStorePurchase(checkout: Stripe.Checkout.Session) {
     },
     update: {},
   })
+
+  // Queue the commands for the LumenBuild plugin. The buyer's name was checked when checkout started.
+  const commands = Array.isArray(pkg.deliveryCommands) ? (pkg.deliveryCommands as string[]) : []
+  const minecraftName = checkout.metadata?.minecraftName
+  if (commands.length > 0 && minecraftName) {
+    await db.storeDelivery.upsert({
+      where: { purchaseId: purchase.id },
+      create: { websiteId: pkg.websiteId, purchaseId: purchase.id, minecraftName, commands },
+      update: {},
+    })
+  }
 }
 
 async function handleCheckoutCompleted(checkout: Stripe.Checkout.Session) {

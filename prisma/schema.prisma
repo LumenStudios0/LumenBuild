@@ -262,11 +262,17 @@ model Website {
   storePackages StorePackage[]
   storeCategories StoreCategory[]
   storePurchases StorePurchase[]
+  storeDeliveries StoreDelivery[]
+  /// SHA-256 of the server token the LumenBuild plugin uses. The token itself is shown once.
+  serverTokenHash String? @unique
+  serverTokenCreatedAt DateTime?
   storeTemplate String @default("classic")
   // Stripe Connect Express account the owner onboards through Stripe's hosted page. Bank details live
   // only at Stripe; we keep the account id and whether it can take payments.
   stripeAccountId String? @unique
   stripePayoutsReady Boolean @default(false)
+  /// Monthly net revenue goal in cents, shown as a progress bar on the revenue page. null = no goal.
+  revenueGoalCents Int?
   tebexIntegration TebexIntegration?
   aiUsageRecords AiUsageRecord[]
 
@@ -487,12 +493,18 @@ model StorePackage {
   description String?  @db.Text
   priceCents  Int
   imageUrl    String?
+  /// Short label shown on the card, e.g. "Best value". Optional.
+  badge       String?
+  /// Shown crossed out as the "was" price. Must be higher than priceCents when set.
+  compareAtCents Int?
   category    String?
   featured    Boolean  @default(false)
   visible     Boolean  @default(true)
   tebexPackageId String? // legacy - not used by the shop editor
   sortOrder   Int      @default(0)
   globalLimit Int?    // max total sales across all buyers; null = unlimited
+  /// Console commands run for each purchase. Use {player} for the buyer's Minecraft name.
+  deliveryCommands Json @default("[]")
   categoryId  String?
   parentId    String?  // set = this is a subpackage (option) of the parent package
   createdAt   DateTime @default(now())
@@ -505,6 +517,25 @@ model StorePackage {
   purchases   StorePurchase[]
 
   @@map("store_packages")
+}
+
+// Items the LumenBuild plugin must run on a server: one row per completed purchase.
+model StoreDelivery {
+  id           String    @id @default(cuid())
+  websiteId    String
+  purchaseId   String    @unique
+  minecraftName String
+  commands     Json
+  status       String    @default("PENDING") // PENDING | DELIVERED | FAILED
+  attempts     Int       @default(0)
+  lastError    String?
+  createdAt    DateTime  @default(now())
+  deliveredAt  DateTime?
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId, status])
+  @@map("store_deliveries")
 }
 
 // One completed store checkout. Written by the Stripe webhook; used to enforce globalLimit.
@@ -528,6 +559,8 @@ model StoreCategory {
   websiteId String
   name      String
   sortOrder Int      @default(0)
+  /// Hidden categories and their packages are not shown on the storefront.
+  visible   Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

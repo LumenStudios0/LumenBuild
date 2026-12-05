@@ -1,0 +1,17 @@
+name: LumenBuild
+version: 1.0.0
+main: net.lumenstudio.lumenbuild.LumenBuildPlugin
+api-version: '1.13'
+description: Delivers LumenBuild store purchases to this server.
+author: Lumen Studios
+website: https://lumenbuild.net
+commands:
+  lumenbuild:
+    description: Show LumenBuild status or reload the config.
+    usage: /lumenbuild <status|reload>
+    permission: lumenbuild.admin
+    permission-message: You do not have permission to use this command.
+permissions:
+  lumenbuild.admin:
+    description: Use /lumenbuild.
+    default: op
