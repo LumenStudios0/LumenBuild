@@ -9,20 +9,31 @@ export default async function WebsiteSettingsPage({ params }: { params: { id: st
   if (!session?.user) redirect('/sign-in')
   const userId = (session.user as { id: string }).id
 
-  const website = await db.website.findFirst({
-    where: { id: params.id, userId },
-    include: {
-      serverInfo: true,
-      storePackages: { orderBy: { sortOrder: 'asc' } },
-      tebexIntegration: true,
-    },
-  })
+  const [website, subscription] = await Promise.all([
+    db.website.findFirst({
+      where: { id: params.id, userId },
+      include: {
+        serverInfo: true,
+        storePackages: { orderBy: { sortOrder: 'asc' } },
+        tebexIntegration: true,
+        domains: true,
+      },
+    }),
+    db.userSubscription.findUnique({ where: { userId }, select: { plan: { select: { customDomainAllowed: true } } } }),
+  ])
   if (!website) notFound()
+  const customDomain = website.domains[0]
 
   return (
     <SettingsForm
       websiteId={website.id}
       websiteName={website.name}
+      customDomainAllowed={subscription?.plan.customDomainAllowed ?? false}
+      customDomain={
+        customDomain
+          ? { domain: customDomain.domain, verified: customDomain.verified, verificationToken: customDomain.verificationToken }
+          : null
+      }
       serverInfo={
         website.serverInfo
           ? {

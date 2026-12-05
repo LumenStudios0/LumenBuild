@@ -4,3 +4,27 @@ lumenbuild.net, www.lumenbuild.net {
     encode zstd gzip
     reverse_proxy lumenbuild-app:3000
 }
+
+# OPTIONAL - only needed for the custom-domain feature (owners on Pro/Ultimate/Ultra connecting
+# their own domain, e.g. store.theirserver.com). This is a catch-all for HTTPS on any hostname
+# that isn't matched by a site block above (including this box's other sites), so review it
+# carefully before adding it to the shared Caddyfile - test with one throwaway domain first.
+#
+# on_demand_tls only issues a certificate when /api/custom-domains/ask approves the hostname
+# (which only happens once the owner has proven control of it via the DNS TXT record the
+# dashboard shows them), so this block never certs a domain nobody here has verified.
+:443 {
+    tls {
+        on_demand
+    }
+    encode zstd gzip
+    reverse_proxy lumenbuild-app:3000
+}
+
+# Caddy-wide, added once (outside any site block), so on_demand_tls above calls our app before
+# issuing a certificate:
+#   {
+#       on_demand_tls {
+#           ask https://lumenbuild.net/api/custom-domains/ask
+#       }
+#   }

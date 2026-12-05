@@ -63,6 +63,7 @@ export default async function AdminPage() {
                 tokenRefillHours: plan.tokenRefillHours,
                 allowedModels: Array.isArray(plan.allowedModels) ? (plan.allowedModels as string[]) : [],
                 maxWebsites: plan.maxWebsites,
+                customDomainAllowed: plan.customDomainAllowed,
                 active: plan.active,
               }}
             />

@@ -11,6 +11,7 @@ interface PlanState {
   tokenRefillHours: number
   allowedModels: string[]
   maxWebsites: number
+  customDomainAllowed: boolean
   active: boolean
 }
 
@@ -30,6 +31,7 @@ export function PlanEditor({ plan }: { plan: PlanState }) {
           tokenRefillHours: values.tokenRefillHours,
           allowedModels: values.allowedModels,
           maxWebsites: values.maxWebsites,
+          customDomainAllowed: values.customDomainAllowed,
           active: values.active,
         }),
       })
@@ -98,6 +100,14 @@ export function PlanEditor({ plan }: { plan: PlanState }) {
           onChange={(e) => setValues({ ...values, maxWebsites: Number(e.target.value || 0) })}
         />
       </div>
+      <label className="admin-plan-active">
+        <input
+          type="checkbox"
+          checked={values.customDomainAllowed}
+          onChange={(e) => setValues({ ...values, customDomainAllowed: e.target.checked })}
+        />
+        Owners on this plan can connect a custom domain
+      </label>
       <label className="admin-plan-active">
         <input type="checkbox" checked={values.active} onChange={(e) => setValues({ ...values, active: e.target.checked })} />
         Active

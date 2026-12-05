@@ -13,6 +13,7 @@ const bodySchema = z.object({
     message: 'Unknown AI model key',
   }),
   maxWebsites: z.number().int().min(0).max(1000),
+  customDomainAllowed: z.boolean(),
   active: z.boolean(),
 })
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { CustomDomainCard, type CustomDomainState } from './custom-domain-card'
 
 interface ServerInfoState {
   serverName: string
@@ -35,12 +36,16 @@ function SaveStatus({ status }: { status: 'idle' | 'saving' | 'saved' | 'error' 
 export function SettingsForm({
   websiteId,
   websiteName,
+  customDomainAllowed,
+  customDomain,
   serverInfo,
   tebexStoreUrl,
   storePackages,
 }: {
   websiteId: string
   websiteName: string
+  customDomainAllowed: boolean
+  customDomain: CustomDomainState | null
   serverInfo: ServerInfoState | null
   tebexStoreUrl: string
   storePackages: StorePackageState[]
@@ -166,6 +171,8 @@ export function SettingsForm({
         ← Dashboard
       </Link>
       <h1>{websiteName} - Settings</h1>
+
+      <CustomDomainCard websiteId={websiteId} allowed={customDomainAllowed} initial={customDomain} />
 
       <section className="settings-section">
         <h2>Server Details</h2>

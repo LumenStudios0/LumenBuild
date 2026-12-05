@@ -729,6 +729,69 @@ button {
   cursor: not-allowed;
 }
 
+.settings-domain-name {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: #f5f0ff;
+}
+
+.settings-status-pending {
+  color: #e8b84b;
+}
+
+.settings-status-error {
+  color: #ff8a8a;
+  margin-top: 10px;
+}
+
+.settings-dns-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0 16px;
+  font-size: 12px;
+}
+
+.settings-dns-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(185, 164, 220, 0.12);
+  color: #b6adc5;
+}
+
+.settings-dns-table tr:first-child td {
+  color: #877d98;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.settings-dns-value {
+  font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+  color: #f5f0ff;
+  word-break: break-all;
+}
+
+.settings-domain-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.settings-remove-btn {
+  background: transparent;
+  color: #ff8a8a;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 9px 18px;
+  border: 1px solid rgba(255, 138, 138, 0.35);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.settings-remove-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .settings-status {
   font-size: 12px;
   color: #877d98;
