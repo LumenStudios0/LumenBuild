@@ -1165,3 +1165,19 @@ button {
 .canvas-el-heading .canvas-el-text { font-size: 28px; font-weight: 800; }
 .canvas-el-button .canvas-el-text { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; text-align: center; }
 .canvas-el-handle { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; background: #7b3ff2; border-radius: 3px; cursor: nwse-resize; }
+
+/* Subscription "Buy now" + checkout modal */
+.buy-now-btn { width: 100%; margin-top: 16px; padding: 12px 16px; border: 0; border-radius: 10px; background: #7b3ff2; color: #f5f0ff; font-weight: 600; font-size: 15px; cursor: pointer; }
+.buy-now-btn:hover { background: #8f5cf5; }
+.checkout-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(5, 3, 10, 0.75); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+.checkout-modal { width: 100%; max-width: 520px; max-height: calc(100vh - 32px); overflow-y: auto; background: #110d19; border: 1px solid rgba(123, 63, 242, 0.35); border-radius: 16px; padding: 20px; color: #f5f0ff; box-sizing: border-box; }
+.checkout-modal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.checkout-modal-header h3 { margin: 2px 0 0; font-size: 22px; }
+.checkout-modal-eyebrow { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #877d98; }
+.checkout-close { background: transparent; border: 0; color: #b6adc5; font-size: 28px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.checkout-period { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; font-size: 14px; color: #b6adc5; }
+.checkout-period select { background: #0a0810; color: #f5f0ff; border: 1px solid rgba(123, 63, 242, 0.4); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.checkout-status, .checkout-error p { color: #b6adc5; font-size: 14px; }
+.checkout-error { display: flex; flex-direction: column; gap: 10px; }
+.checkout-stripe { background: #fff; border-radius: 10px; padding: 8px; min-height: 240px; }
+@media (max-width: 480px) { .checkout-modal { padding: 16px; border-radius: 14px; } .checkout-modal-header h3 { font-size: 19px; } }

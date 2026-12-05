@@ -87,18 +87,23 @@ export default async function SubscriptionPage() {
                 )}
               </ul>
               {!isCurrent && SUBSCRIPTION_PRICE_IDS[plan.tier] && (
-                <>
-                  <CheckoutPanel
-                    priceId={SUBSCRIPTION_PRICE_IDS[plan.tier].monthly}
-                    label={`Subscribe monthly - $${(PRICE_INFO[SUBSCRIPTION_PRICE_IDS[plan.tier].monthly].amountCents / 100).toFixed(2)}/mo`}
-                  />
-                  {SUBSCRIPTION_PRICE_IDS[plan.tier].quarterly && (
-                    <CheckoutPanel
-                      priceId={SUBSCRIPTION_PRICE_IDS[plan.tier].quarterly!}
-                      label={`Subscribe quarterly - $${(PRICE_INFO[SUBSCRIPTION_PRICE_IDS[plan.tier].quarterly!].amountCents / 100).toFixed(2)} / 3 months (5% off)`}
-                    />
-                  )}
-                </>
+                <CheckoutPanel
+                  planName={plan.name}
+                  options={[
+                    {
+                      priceId: SUBSCRIPTION_PRICE_IDS[plan.tier].monthly,
+                      label: `Monthly - $${(PRICE_INFO[SUBSCRIPTION_PRICE_IDS[plan.tier].monthly].amountCents / 100).toFixed(2)}/mo`,
+                    },
+                    ...(SUBSCRIPTION_PRICE_IDS[plan.tier].quarterly
+                      ? [
+                          {
+                            priceId: SUBSCRIPTION_PRICE_IDS[plan.tier].quarterly!,
+                            label: `Quarterly - $${(PRICE_INFO[SUBSCRIPTION_PRICE_IDS[plan.tier].quarterly!].amountCents / 100).toFixed(2)} / 3 months (5% off)`,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               )}
             </section>
           )
