@@ -383,3 +383,11 @@ export const ACCEPTANCE_NAMES = ACCEPTANCE_ITEMS.map((item) => item.name)
 export function isLegalDocumentSlug(slug: string): slug is LegalDocument['slug'] {
   return slug in LEGAL_DOCUMENTS
 }
+
+// The short summary shown at the top of the acceptance screen. The full text is one click away.
+export const ACCEPTANCE_KEY_POINTS = [
+  'Sales are final unless a listed error happened. Refunds follow the Refund Policy.',
+  'Subscriptions renew automatically each period until you cancel.',
+  'If you sell in a store, you are the seller. You handle your refunds, chargebacks and taxes.',
+  'LumenBuild takes a platform fee on each store sale. Stripe\'s card fee is paid from your balance.',
+]

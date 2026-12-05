@@ -1673,3 +1673,118 @@ button {
   .home-nav-links { display: none; }
   .home-feature-grid, .home-steps { grid-template-columns: 1fr; }
 }
+
+/* Owner acceptance card (src/components/terms-modal.tsx) */
+.terms-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(123, 63, 242, 0.25), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(96, 38, 207, 0.18), transparent 40%),
+    #07060b;
+  color: #f5f0ff;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.terms-modal {
+  width: 100%;
+  max-width: 640px;
+  background: #12101a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(123, 63, 242, 0.12);
+}
+.terms-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.terms-eyebrow { margin: 0 0 4px; color: #a77cff; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; }
+.terms-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
+.terms-intro { color: #b4aac9; margin: 0 0 16px; font-size: 15px; }
+.terms-points {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 16px 18px;
+  background: rgba(123, 63, 242, 0.08);
+  border: 1px solid rgba(123, 63, 242, 0.25);
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  color: #e4dcf5;
+}
+.terms-points li { padding-left: 22px; position: relative; }
+.terms-points li::before { content: ''; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: #a77cff; }
+.terms-error {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 90, 90, 0.1);
+  border: 1px solid rgba(255, 90, 90, 0.35);
+  color: #ffb3b3;
+  font-size: 14px;
+}
+.terms-form { display: grid; gap: 10px; }
+.terms-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: #0f0d16;
+  transition: border-color 0.15s, background 0.15s;
+}
+.terms-row-on { border-color: rgba(123, 63, 242, 0.6); background: rgba(123, 63, 242, 0.08); }
+.terms-check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; flex: 1; position: relative; }
+.terms-check input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.terms-box {
+  flex: 0 0 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  transition: background 0.15s, border-color 0.15s;
+}
+.terms-row-on .terms-box { background: #7b3ff2; border-color: #7b3ff2; }
+.terms-check input:focus-visible + .terms-box { outline: 2px solid #a77cff; outline-offset: 2px; }
+.terms-text { font-size: 14px; color: #e4dcf5; line-height: 1.45; }
+.terms-read {
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: #a77cff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(167, 124, 255, 0.4);
+  padding-bottom: 1px;
+}
+.terms-read:hover { color: #fff; }
+.terms-footer { margin-top: 10px; display: grid; gap: 10px; }
+.terms-progress { height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.terms-progress-fill { height: 100%; background: linear-gradient(90deg, #a77cff, #7b3ff2); transition: width 0.2s; }
+.terms-count { margin: 0; color: #877d98; font-size: 13px; text-align: right; }
+.terms-accept {
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #7b3ff2;
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+.terms-accept:hover:not(:disabled) { background: #8d55f5; }
+.terms-accept:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (max-width: 520px) {
+  .terms-modal { padding: 22px; border-radius: 16px; }
+  .terms-row { flex-direction: column; align-items: flex-start; }
+  .terms-read { margin-left: 34px; }
+}
