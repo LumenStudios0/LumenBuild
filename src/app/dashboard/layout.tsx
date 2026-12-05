@@ -1,9 +1,22 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { getServerSession } from 'next-auth'
 import { BrandLogo } from '@/components/brand-logo'
+import { authOptions } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { LEGAL_VERSION } from '@/lib/legal'
 
 // Spec Step 4: a sidebar that "should remain consistent throughout the application". Shared by
 // every /dashboard/* page via this layout rather than copy-pasted into each one.
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  // Nobody uses the dashboard until they accept the current legal version.
+  const session = await getServerSession(authOptions)
+  if (session?.user) {
+    const userId = (session.user as { id: string }).id
+    const user = await db.user.findUnique({ where: { id: userId }, select: { legalVersion: true } })
+    if (user?.legalVersion !== LEGAL_VERSION) redirect('/accept-terms')
+  }
+
   return (
     <div className="dashboard-shell">
       <nav className="dashboard-sidebar">

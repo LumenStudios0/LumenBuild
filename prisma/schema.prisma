@@ -31,6 +31,9 @@ model User {
   isAdmin Boolean @default(false)
   // Staff position (see src/lib/staff.ts). Null on a staff account = legacy admin, treated as OWNER.
   staffRole StaffRole?
+  // The legal version this user accepted, and when. Owners must accept the current version to use the dashboard.
+  legalVersion    String?
+  legalAcceptedAt DateTime?
   // set true to block sign-in / API usage without deleting the account or its data
   disabled      Boolean   @default(false)
   disabledAt    DateTime?

@@ -28,6 +28,13 @@ export async function POST(request: NextRequest) {
       line_items: [{ price: parsed.data.priceId, quantity: 1 }],
       client_reference_id: userId,
       customer_email: session.user.email ?? undefined,
+      // Automatic-renewal disclosure, shown on the pay button before the first charge.
+      custom_text: {
+        submit: {
+          message:
+            'This subscription renews automatically each billing period until you cancel. You can cancel any time from your subscription page. Refunds follow lumenbuild.net/legal/refund-policy.',
+        },
+      },
       metadata: { userId, priceId: parsed.data.priceId, tier: info.tier, period: info.period },
       subscription_data: {
         metadata: { userId, tier: info.tier, period: info.period },

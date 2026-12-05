@@ -61,6 +61,13 @@ export async function GET(request: NextRequest, { params }: { params: { packageI
   const origin = new URL(request.url).origin
   const session = await getStripe().checkout.sessions.create({
     mode: 'payment',
+    // Shown on Stripe's pay button, so the buyer sees the refund terms before paying.
+    custom_text: {
+      submit: {
+        message:
+          'The store owner is the seller. Sales are final unless a listed error happened. Read the refund policy at lumenbuild.net/legal/refund-policy before you pay.',
+      },
+    },
     line_items: [
       {
         quantity: 1,

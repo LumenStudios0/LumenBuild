@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { getCreditSummary } from '@/lib/tokens'
 import { AI_MODELS, MODEL_ORDER, parseAllowedModels } from '@/lib/ai/models'
+import { LEGAL_VERSION } from '@/lib/legal'
 import { BuilderWorkspace } from './builder-workspace'
 import type { WebsiteDocument } from '@/lib/site-renderer'
 
@@ -11,6 +12,9 @@ export default async function BuilderPage({ params }: { params: { id: string } }
   const session = await getServerSession(authOptions)
   if (!session?.user) redirect('/sign-in')
   const userId = (session.user as { id: string }).id
+
+  const accepted = await db.user.findUnique({ where: { id: userId }, select: { legalVersion: true } })
+  if (accepted?.legalVersion !== LEGAL_VERSION) redirect('/accept-terms')
 
   // Same ownership check as the generate API route: a user can only ever open their own
   // project by its URL (spec Step 2: "Users must not be able to access another user's account
