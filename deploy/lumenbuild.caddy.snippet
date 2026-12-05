@@ -1,0 +1,6 @@
+
+# LumenBuild site. Append to /opt/lumen-license/Caddyfile, then validate + reload Caddy.
+lumenbuild.net, www.lumenbuild.net {
+    encode zstd gzip
+    reverse_proxy lumenbuild-app:3000
+}
