@@ -1,0 +1,3 @@
+lumenbuild.net, www.lumenbuild.net {
+	reverse_proxy app:3000
+}
