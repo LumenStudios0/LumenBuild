@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getStripe } from '@/lib/billing'
-
-// LumenBuild's cut of every shop purchase: 3%, taken as a Stripe application fee on the destination charge.
-export const STORE_PLATFORM_FEE_PERCENT = 3
+import { STORE_PLATFORM_FEE_PERCENT } from '@/lib/store-fees'
 
 // Public. A buyer clicks Buy on a published storefront; we create a one-time Checkout Session on the
 // platform account and route the money to the owner's connected account (destination charge).
