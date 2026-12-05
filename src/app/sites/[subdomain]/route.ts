@@ -18,6 +18,7 @@ export async function GET(_request: NextRequest, { params }: { params: { subdoma
       currentVersion: true,
       serverInfo: true,
       storePackages: { where: { visible: true }, orderBy: { sortOrder: 'asc' } },
+      storeCategories: { orderBy: { sortOrder: 'asc' } },
       tebexIntegration: true,
     },
   })
@@ -36,6 +37,10 @@ export async function GET(_request: NextRequest, { params }: { params: { subdoma
 
   const html = renderWebsiteHtml(website.currentVersion?.content as WebsiteDocument | undefined, {
     storePackages: website.storePackages,
+    storeCategories: website.storeCategories,
+    storeTemplate: website.storeTemplate,
+    storePayoutsReady: website.stripePayoutsReady,
+    storeBuyBaseUrl: process.env.NEXTAUTH_URL ?? '',
     tebexStoreUrl: website.tebexIntegration?.storeUrl ?? null,
     serverInfo: (website.serverInfo as unknown as ServerInfoData) ?? null,
     serverStatus,

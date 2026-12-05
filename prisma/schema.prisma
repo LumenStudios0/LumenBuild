@@ -239,6 +239,12 @@ model Website {
   settings    WebsiteSettings?
   domains     CustomDomain[]
   storePackages StorePackage[]
+  storeCategories StoreCategory[]
+  storeTemplate String @default("classic")
+  // Stripe Connect Express account the owner onboards through Stripe's hosted page. Bank details live
+  // only at Stripe; we keep the account id and whether it can take payments.
+  stripeAccountId String? @unique
+  stripePayoutsReady Boolean @default(false)
   tebexIntegration TebexIntegration?
   aiUsageRecords AiUsageRecord[]
 
@@ -365,14 +371,33 @@ model StorePackage {
   category    String?
   featured    Boolean  @default(false)
   visible     Boolean  @default(true)
-  tebexPackageId String? // links to a package already configured in the owner's Tebex store
+  tebexPackageId String? // legacy - not used by the shop editor
   sortOrder   Int      @default(0)
+  categoryId  String?
+  parentId    String?  // set = this is a subpackage (option) of the parent package
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  website  Website       @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  categoryRef StoreCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  parent   StorePackage? @relation("SubPackages", fields: [parentId], references: [id], onDelete: Cascade)
+  subPackages StorePackage[] @relation("SubPackages")
 
   @@map("store_packages")
+}
+
+model StoreCategory {
+  id        String   @id @default(cuid())
+  websiteId String
+  name      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  website  Website        @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  packages StorePackage[]
+
+  @@map("store_categories")
 }
 
 model TebexIntegration {

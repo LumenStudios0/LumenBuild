@@ -1,3 +1,4 @@
+import { normalizeStoreTemplate } from '@/lib/store-templates'
 // Turns the AI's structured JSON website document into a real, standalone HTML page - not a
 // screenshot. Used both for the live editor preview (spec Step 8: "do not use a static screenshot
 // as the website preview") and, later, for whatever actually gets published.
@@ -49,7 +50,15 @@ export interface StorePackageData {
   priceCents: number
   imageUrl: string | null
   featured: boolean
-  tebexPackageId: string | null
+  categoryId?: string | null
+  /** Set on subpackages (options) - they render inside their main package's card. */
+  parentId?: string | null
+  visible?: boolean
+}
+
+export interface StoreCategoryData {
+  id: string
+  name: string
 }
 
 export interface ServerInfoData {
@@ -72,6 +81,13 @@ export interface LiveServerStatus {
 
 export interface RenderContext {
   storePackages?: StorePackageData[]
+  storeCategories?: StoreCategoryData[]
+  /** One of the keys in src/lib/store-templates.ts. Unknown values fall back to classic. */
+  storeTemplate?: string | null
+  /** True once the owner finished Stripe payout setup; Buy buttons only appear then. */
+  storePayoutsReady?: boolean
+  /** Where Buy buttons point, e.g. https://lumenbuild.net (the app that starts checkout). */
+  storeBuyBaseUrl?: string
   tebexStoreUrl?: string | null
   serverInfo?: ServerInfoData | null
   /** Omitted entirely in the builder preview (no live network calls per keystroke there) - only
@@ -137,26 +153,7 @@ function renderSection(section: WebsiteSection, ctx: RenderContext): string {
     }
 
     case 'store': {
-      const packages = ctx.storePackages?.filter((pkg) => pkg.id) ?? []
-      return `<section class="lb-section">
-        <h2>${escapeHtml(props.heading ?? 'Store')}</h2>
-        ${
-          packages.length > 0
-            ? `<div class="lb-store-grid">${packages
-                .map(
-                  (pkg) => `<div class="lb-pkg${pkg.featured ? ' lb-pkg-featured' : ''}">
-                    <h3>${escapeHtml(pkg.name)}</h3>
-                    ${pkg.description ? `<p>${escapeHtml(pkg.description)}</p>` : ''}
-                    <div class="lb-pkg-price">$${(pkg.priceCents / 100).toFixed(2)}</div>
-                  </div>`,
-                )
-                .join('')}</div>`
-            : ctx.tebexStoreUrl
-              ? `<p class="lb-muted">Store packages sync from the connected Tebex store.</p>`
-              : `<p class="lb-muted">No store packages yet - add some, or connect a Tebex store, in Server Settings.</p>`
-        }
-        ${ctx.tebexStoreUrl ? `<a class="lb-btn" href="${escapeHtml(ctx.tebexStoreUrl)}" target="_blank" rel="noopener">Visit Store</a>` : ''}
-      </section>`
+      return renderStoreSection(String(props.heading ?? 'Store'), ctx)
     }
 
     case 'voting': {
@@ -236,6 +233,102 @@ function renderElement(el: CanvasElement, primary: string): string {
   }
 }
 
+
+function formatPrice(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`
+}
+
+function renderStorePackageOptions(subs: StorePackageData[]): string {
+  if (subs.length === 0) return ''
+  return `<ul class="lb-pkg-options">${subs
+    .map((sub) => `<li><span>${escapeHtml(sub.name)}</span><span>${formatPrice(sub.priceCents)}</span></li>`)
+    .join('')}</ul>`
+}
+
+// Builds the storefront for the three templates (see src/lib/store-templates.ts). Packages are
+// grouped by category; subpackages appear as options inside their main package.
+function renderBuyButton(pkg: StorePackageData, ctx: RenderContext): string {
+  if (!ctx.storePayoutsReady || !ctx.storeBuyBaseUrl || pkg.priceCents < 50) return ''
+  return `<a class="lb-btn lb-buy" href="${escapeHtml(ctx.storeBuyBaseUrl)}/api/store/buy/${escapeHtml(pkg.id)}">Buy</a>`
+}
+
+function renderStoreSection(heading: string, ctx: RenderContext): string {
+  const template = normalizeStoreTemplate(ctx.storeTemplate)
+  const categories = ctx.storeCategories ?? []
+  const all = (ctx.storePackages ?? []).filter((pkg) => pkg.id && pkg.visible !== false)
+  const mains = all.filter((pkg) => !pkg.parentId)
+  const subsOf = (id: string) => all.filter((pkg) => pkg.parentId === id)
+
+  const groups = categories
+    .map((cat) => ({ id: cat.id, name: cat.name, items: mains.filter((pkg) => pkg.categoryId === cat.id) }))
+    .filter((group) => group.items.length > 0)
+  const known = new Set(categories.map((cat) => cat.id))
+  const loose = mains.filter((pkg) => !pkg.categoryId || !known.has(pkg.categoryId))
+  if (loose.length > 0) groups.push({ id: 'more', name: 'More', items: loose })
+
+  if (groups.length === 0) {
+    return `<section class="lb-section lb-store lb-store-${template}">
+        <h2>${escapeHtml(heading)}</h2>
+        <p class="lb-muted">No store packages yet. Add some in your shop editor.</p>
+      </section>`
+  }
+
+  const card = (pkg: StorePackageData) => `<div class="lb-pkg${pkg.featured ? ' lb-pkg-featured' : ''}">
+        <h3>${escapeHtml(pkg.name)}</h3>
+        ${pkg.description ? `<p>${escapeHtml(pkg.description)}</p>` : ''}
+        ${renderStorePackageOptions(subsOf(pkg.id))}
+        <div class="lb-pkg-price">${formatPrice(pkg.priceCents)}</div>
+        ${renderBuyButton(pkg, ctx)}
+      </div>`
+
+  const row = (pkg: StorePackageData) => `<div class="lb-row${pkg.featured ? ' lb-row-featured' : ''}">
+        <div class="lb-row-info">
+          <strong>${escapeHtml(pkg.name)}</strong>
+          ${pkg.description ? `<small>${escapeHtml(pkg.description)}</small>` : ''}
+          ${renderStorePackageOptions(subsOf(pkg.id))}
+        </div>
+        <span class="lb-pkg-price">${formatPrice(pkg.priceCents)}</span>
+        ${renderBuyButton(pkg, ctx)}
+      </div>`
+
+  if (template === 'sidebar') {
+    const nav = groups.map((g) => `<a href="#lb-cat-${escapeHtml(g.id)}">${escapeHtml(g.name)}</a>`).join('')
+    const body = groups
+      .map(
+        (g) => `<div class="lb-shop-group" id="lb-cat-${escapeHtml(g.id)}">
+          <h3>${escapeHtml(g.name)}</h3>
+          <div class="lb-store-grid">${g.items.map(card).join('')}</div>
+        </div>`,
+      )
+      .join('')
+    return `<section class="lb-section lb-store lb-store-sidebar">
+        <h2>${escapeHtml(heading)}</h2>
+        <div class="lb-shop-layout">
+          <nav class="lb-shop-nav">${nav}</nav>
+          <div class="lb-shop-main">${body}</div>
+        </div>
+      </section>`
+  }
+
+  if (template === 'minimal') {
+    const body = groups
+      .map((g) => `<div class="lb-shop-group"><h3>${escapeHtml(g.name)}</h3>${g.items.map(row).join('')}</div>`)
+      .join('')
+    return `<section class="lb-section lb-store lb-store-minimal">
+        <h2>${escapeHtml(heading)}</h2>
+        ${body}
+      </section>`
+  }
+
+  const body = groups
+    .map((g) => `<div class="lb-shop-group"><h3>${escapeHtml(g.name)}</h3><div class="lb-store-grid">${g.items.map(card).join('')}</div></div>`)
+    .join('')
+  return `<section class="lb-section lb-store lb-store-classic">
+        <h2>${escapeHtml(heading)}</h2>
+        ${body}
+      </section>`
+}
+
 export function renderWebsiteHtml(document: WebsiteDocument | null | undefined, ctx: RenderContext = {}): string {
   const theme = document?.theme ?? {}
   const sections = Array.isArray(document?.sections) ? document!.sections! : []
@@ -278,6 +371,22 @@ export function renderWebsiteHtml(document: WebsiteDocument | null | undefined, 
   .lb-btn { display: inline-block; background: ${primary}; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: 600; text-decoration: none; }
   .lb-btn-small { padding: 8px 16px; font-size: 13px; margin-right: 8px; }
   .lb-store-grid, .lb-staff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .lb-shop-group { margin-bottom: 28px; }
+  .lb-shop-group h3 { margin: 0 0 12px; font-size: 18px; }
+  .lb-pkg-options { list-style: none; padding: 0; margin: 10px 0 0; font-size: 13px; color: #b6adc5; }
+  .lb-pkg-options li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,0.06); }
+  .lb-store-classic .lb-pkg, .lb-store-sidebar .lb-pkg { display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px; background: rgba(255,255,255,0.03); }
+  .lb-store-classic .lb-pkg-price, .lb-store-sidebar .lb-pkg-price { margin-top: auto; padding-top: 12px; font-size: 20px; font-weight: 700; color: #f5f0ff; }
+  .lb-pkg-featured { border-color: rgba(123,63,242,0.6) !important; box-shadow: 0 0 0 1px rgba(123,63,242,0.3); }
+  .lb-shop-layout { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start; }
+  .lb-shop-nav { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 16px; }
+  .lb-shop-nav a { padding: 8px 12px; border-radius: 8px; color: #b6adc5; text-decoration: none; background: rgba(255,255,255,0.03); }
+  .lb-shop-nav a:hover { color: #f5f0ff; background: rgba(123,63,242,0.2); }
+  .lb-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .lb-row-info small { display: block; color: #877d98; margin-top: 4px; }
+  .lb-buy { margin-top: 10px; align-self: flex-start; }
+  .lb-row .lb-pkg-price { font-size: 18px; font-weight: 700; white-space: nowrap; }
+  @media (max-width: 720px) { .lb-shop-layout { grid-template-columns: 1fr; } .lb-shop-nav { position: static; flex-direction: row; flex-wrap: wrap; } }
   .lb-pkg, .lb-staff-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 16px; }
   .lb-pkg-featured { border-color: ${primary}; }
   .lb-pkg-price { margin-top: 10px; font-weight: 700; color: ${primary}; }

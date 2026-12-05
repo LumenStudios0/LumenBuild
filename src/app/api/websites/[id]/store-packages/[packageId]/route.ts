@@ -8,9 +8,11 @@ const updateSchema = z.object({
   name: z.string().min(1).max(60).optional(),
   description: z.string().max(500).optional().nullable(),
   priceCents: z.number().int().min(0).max(100_000_00).optional(),
-  category: z.string().max(40).optional().nullable(),
+  imageUrl: z.string().max(500).optional().nullable(),
   featured: z.boolean().optional(),
   visible: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).max(10_000).optional(),
+  categoryId: z.string().optional().nullable(),
 })
 
 // Ownership is checked through the parent website, not the package id alone - a package id
@@ -34,7 +36,17 @@ export async function PATCH(
   const parsed = updateSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Invalid package update' }, { status: 400 })
 
+  // Moving a package to another category must target a category on this same website.
+  if (parsed.data.categoryId) {
+    const category = await db.storeCategory.findFirst({ where: { id: parsed.data.categoryId, websiteId: params.id } })
+    if (!category) return NextResponse.json({ error: 'Category not found' }, { status: 400 })
+  }
+
   const pkg = await db.storePackage.update({ where: { id: existing.id }, data: parsed.data })
+  // Subpackages follow their parent's category so the two never drift apart.
+  if (parsed.data.categoryId !== undefined) {
+    await db.storePackage.updateMany({ where: { parentId: existing.id }, data: { categoryId: parsed.data.categoryId } })
+  }
   return NextResponse.json({ package: pkg })
 }
 
