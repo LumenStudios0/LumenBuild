@@ -83,7 +83,7 @@ export function BuilderWorkspace({
   const [generating, setGenerating] = useState(false)
   const [creditsRemaining, setCreditsRemaining] = useState(creditSummary?.creditsRemaining ?? null)
   const [lastCallCredits, setLastCallCredits] = useState<number | null>(null)
-  const [modelKey, setModelKey] = useState(allowedModels[0]?.key ?? 'gemini-flash-2.5')
+  const [modelKey, setModelKey] = useState(allowedModels[0]?.key ?? 'gemini-hydrogen')
   const [previewWidth, setPreviewWidth] = useState<PreviewWidth>('desktop')
   const [published, setPublished] = useState(website.published)
   const [publishing, setPublishing] = useState(false)

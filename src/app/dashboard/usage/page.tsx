@@ -48,7 +48,7 @@ export default async function UsagePage() {
             <p className="settings-section-hint">
               Resets {new Date(creditSummary.periodEnd).toLocaleDateString()}. Real usage, settled from what the AI provider
               actually reported for each request - never an estimate. Every AI action costs at least 1 credit; stronger
-              models (Claude Haiku, Claude Sonnet) burn credits faster than Gemini Flash 2.5 for the same request.
+              models burn credits faster than the default model for the same request.
             </p>
           </>
         ) : (

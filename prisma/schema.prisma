@@ -124,7 +124,7 @@ model SubscriptionPlan {
   tokenRefillHours   Int      @default(720)
   // Which models this plan is allowed to generate with, keyed to AI_MODELS in src/lib/ai/models.ts.
   // Free is locked to the first (cheapest) entry; higher plans add the stronger ones on top of it.
-  allowedModels      Json     @default("[\"gemini-flash-2.5\"]")
+  allowedModels      Json     @default("[\"gemini-hydrogen\"]")
   maxWebsites        Int
   storageBytesLimit  BigInt // use a very large number to represent "unlimited, fair-use"
   removesLumenBranding Boolean @default(false)

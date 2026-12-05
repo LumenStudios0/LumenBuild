@@ -25,7 +25,7 @@ async function main() {
       priceCentsMonthly: 0,
       monthlyCredits: 3,
       tokenRefillHours: 24, // resets daily
-      allowedModels: ['gemini-flash-2.5'],
+      allowedModels: ['gemini-hydrogen'],
       maxWebsites: 1,
       storageBytesLimit: BigInt(500) * BigInt(1024 * 1024),
       removesLumenBranding: false,
@@ -34,7 +34,7 @@ async function main() {
       analyticsEnabled: false,
       features: [
         '3 AI credits / day',
-        'Gemini Flash 2.5 AI model',
+        'Gemini 4 Hydrogen AI model',
         '1 website',
         '500 MB storage',
         'Basic themes',
@@ -54,7 +54,7 @@ async function main() {
       priceCentsMonthly: 499,
       monthlyCredits: 30,
       tokenRefillHours: 24, // resets daily
-      allowedModels: ['gemini-flash-2.5', 'claude-haiku'],
+      allowedModels: ['gemini-hydrogen'],
       maxWebsites: 2,
       storageBytesLimit: BigInt(5) * BigInt(1024 * 1024 * 1024),
       removesLumenBranding: true,
@@ -63,7 +63,7 @@ async function main() {
       analyticsEnabled: false,
       features: [
         '30 AI credits / day',
-        'Switch between Gemini Flash 2.5 and Claude Haiku any time',
+        'Gemini 4 Hydrogen AI model',
         '2 websites',
         '5 GB storage',
         'Premium themes',
@@ -86,7 +86,7 @@ async function main() {
       priceCentsMonthly: 999,
       monthlyCredits: 100,
       tokenRefillHours: 24, // resets daily
-      allowedModels: ['gemini-flash-2.5', 'claude-haiku', 'claude-sonnet'],
+      allowedModels: ['gemini-hydrogen'],
       maxWebsites: 3,
       storageBytesLimit: BigInt(500) * BigInt(1024 * 1024 * 1024), // generous ceiling behind "unlimited, fair-use"
       removesLumenBranding: true,
@@ -95,7 +95,7 @@ async function main() {
       analyticsEnabled: true,
       features: [
         '100 AI credits / day',
-        'Claude Sonnet, Claude Haiku and Gemini Flash 2.5 - pick any model',
+        'Gemini 4 Hydrogen AI model',
         'Up to 3 websites',
         'Unlimited storage, fair use applies',
         'All Pro features',
@@ -118,7 +118,7 @@ async function main() {
       // The one plan that doesn't refill monthly - see tokenRefillHours on the model and
       // maybeResetCreditBalance() in src/lib/tokens.ts, which reads this instead of assuming 30 days.
       tokenRefillHours: 4,
-      allowedModels: ['gemini-flash-2.5', 'claude-haiku', 'claude-sonnet', 'gemini-hydrogen', 'claude-opus'],
+      allowedModels: ['gemini-hydrogen'],
       maxWebsites: 5,
       storageBytesLimit: BigInt(2) * BigInt(1024 * 1024 * 1024 * 1024), // 2 TB ceiling behind "unlimited, fair-use"
       removesLumenBranding: true,
@@ -127,7 +127,7 @@ async function main() {
       analyticsEnabled: true,
       features: [
         '200 AI credits, resetting every 4 hours',
-        'All models: Claude Opus 5.5, Claude Sonnet, Claude Haiku, Gemini 4 Hydrogen and Gemini Flash 2.5',
+        'Gemini 4 Hydrogen AI model',
         'Up to 5 websites',
         'Unlimited storage, fair use applies',
         'All Ultimate features',
