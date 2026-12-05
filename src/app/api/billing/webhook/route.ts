@@ -21,7 +21,9 @@ export async function POST(request: NextRequest) {
 
   try {
     if (event.type === 'checkout.session.completed') {
-      await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session)
+      const session = event.data.object as Stripe.Checkout.Session
+      await recordStorePurchase(session)
+      await handleCheckoutCompleted(session)
     } else if (event.type === 'customer.subscription.deleted') {
       await handleSubscriptionEnded(event.data.object as Stripe.Subscription)
     }
@@ -31,6 +33,25 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ received: true })
+}
+
+// A completed one-time store purchase. Idempotent: Stripe may send the same event twice.
+async function recordStorePurchase(checkout: Stripe.Checkout.Session) {
+  if (checkout.mode !== 'payment' || checkout.payment_status !== 'paid') return
+  const packageId = checkout.metadata?.packageId
+  if (!packageId) return
+  const pkg = await db.storePackage.findUnique({ where: { id: packageId }, select: { id: true, websiteId: true } })
+  if (!pkg) return
+  await db.storePurchase.upsert({
+    where: { stripeSessionId: checkout.id },
+    create: {
+      websiteId: pkg.websiteId,
+      packageId: pkg.id,
+      stripeSessionId: checkout.id,
+      amountCents: checkout.amount_total ?? 0,
+    },
+    update: {},
+  })
 }
 
 async function handleCheckoutCompleted(checkout: Stripe.Checkout.Session) {

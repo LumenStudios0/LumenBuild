@@ -18,6 +18,11 @@ export async function GET(request: NextRequest, { params }: { params: { packageI
   if (!pkg || !pkg.website.stripeAccountId) return new NextResponse('Not available', { status: 404 })
   // Stripe rejects charges under 50 cents (USD).
   if (pkg.priceCents < 50) return new NextResponse('This package is not available for purchase', { status: 400 })
+  // Global limit: once enough purchases are recorded, the package is sold out.
+  if (pkg.globalLimit !== null) {
+    const sold = await db.storePurchase.count({ where: { packageId: pkg.id } })
+    if (sold >= pkg.globalLimit) return new NextResponse('Sold out', { status: 409 })
+  }
 
   const origin = new URL(request.url).origin
   const session = await getStripe().checkout.sessions.create({

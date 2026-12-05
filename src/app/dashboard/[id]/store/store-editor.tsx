@@ -4,6 +4,13 @@ import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { STORE_TEMPLATES, type StoreTemplateKey } from '@/lib/store-templates'
 
+function parseLimit(value: string): number | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const n = Number(trimmed)
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
 export interface EditorCategory {
   id: string
   name: string
@@ -20,6 +27,7 @@ export interface EditorPackage {
   categoryId: string | null
   parentId: string | null
   sortOrder: number
+  globalLimit: number | null
 }
 
 interface Props {
@@ -141,6 +149,17 @@ export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccou
     await call(`/store-packages/${id}`, { method: 'DELETE' }, 'Could not delete package')
   }
 
+  async function movePackage(pkg: EditorPackage, siblings: EditorPackage[], direction: -1 | 1) {
+    const list = [...siblings].sort((a, b) => a.sortOrder - b.sortOrder)
+    const i = list.findIndex((p) => p.id === pkg.id)
+    const j = i + direction
+    if (i < 0 || j < 0 || j >= list.length) return
+    ;[list[i], list[j]] = [list[j], list[i]]
+    for (let k = 0; k < list.length; k++) {
+      if (list[k].sortOrder !== k) await updatePackage(list[k].id, { sortOrder: k } as Partial<EditorPackage>)
+    }
+  }
+
   async function saveEdit(e: FormEvent<HTMLFormElement>, pkg: EditorPackage) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
@@ -152,6 +171,7 @@ export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccou
       priceCents: cents,
       description: String(data.get('description') ?? '').trim() || null,
       featured: data.get('featured') === 'on',
+      globalLimit: parseLimit(String(data.get('globalLimit') ?? '')),
       ...(pkg.parentId === null && data.get('categoryId')
         ? { categoryId: String(data.get('categoryId')) }
         : {}),
@@ -162,6 +182,10 @@ export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccou
   const mains = packages.filter((p) => !p.parentId)
   const optionsOf = (id: string) => packages.filter((p) => p.parentId === id)
   const uncategorized = mains.filter((p) => !p.categoryId || !categories.some((c) => c.id === p.categoryId))
+
+  function siblingsOf(categoryId: string | null) {
+    return mains.filter((p) => p.categoryId === categoryId).sort((a, b) => a.sortOrder - b.sortOrder)
+  }
 
   function renderPackage(pkg: EditorPackage, categoryId: string | null) {
     const options = optionsOf(pkg.id)
@@ -185,6 +209,7 @@ export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccou
             <label className="store-editor-check">
               <input type="checkbox" name="featured" defaultChecked={pkg.featured} /> Featured
             </label>
+            <input name="globalLimit" defaultValue={pkg.globalLimit ?? ''} inputMode="numeric" placeholder="Total sales limit (blank = unlimited)" />
             <div className="store-editor-actions">
               <button type="submit" disabled={busy}>Save</button>
               <button type="button" onClick={() => setEditingId(null)}>Cancel</button>
@@ -195,11 +220,14 @@ export function StoreEditor({ websiteId, subdomain, payoutsReady, hasStripeAccou
             <div className="store-editor-info">
               <strong>{pkg.name}</strong>
               {pkg.featured && <span className="store-editor-tag">Featured</span>}
+              {pkg.globalLimit !== null && <span className="store-editor-tag">Limit {pkg.globalLimit}</span>}
               {!pkg.visible && <span className="store-editor-tag">Hidden</span>}
               {pkg.description && <small>{pkg.description}</small>}
             </div>
             <span className="store-editor-price">{formatPrice(pkg.priceCents)}</span>
             <div className="store-editor-actions">
+              <button type="button" disabled={busy || siblingsOf(categoryId).findIndex((p) => p.id === pkg.id) === 0} onClick={() => movePackage(pkg, siblingsOf(categoryId), -1)}>↑</button>
+              <button type="button" disabled={busy || siblingsOf(categoryId).findIndex((p) => p.id === pkg.id) === siblingsOf(categoryId).length - 1} onClick={() => movePackage(pkg, siblingsOf(categoryId), 1)}>↓</button>
               <button type="button" onClick={() => setEditingId(pkg.id)}>Edit</button>
               <button type="button" disabled={busy} onClick={() => updatePackage(pkg.id, { visible: !pkg.visible })}>
                 {pkg.visible ? 'Hide' : 'Show'}

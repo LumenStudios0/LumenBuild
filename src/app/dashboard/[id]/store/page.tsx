@@ -61,6 +61,7 @@ export default async function StoreEditorPage({
           categoryId: p.categoryId,
           parentId: p.parentId,
           sortOrder: p.sortOrder,
+          globalLimit: p.globalLimit,
         }))}
       />
     </div>

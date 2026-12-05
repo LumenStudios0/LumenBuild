@@ -261,6 +261,7 @@ model Website {
   domains     CustomDomain[]
   storePackages StorePackage[]
   storeCategories StoreCategory[]
+  storePurchases StorePurchase[]
   storeTemplate String @default("classic")
   // Stripe Connect Express account the owner onboards through Stripe's hosted page. Bank details live
   // only at Stripe; we keep the account id and whether it can take payments.
@@ -491,6 +492,7 @@ model StorePackage {
   visible     Boolean  @default(true)
   tebexPackageId String? // legacy - not used by the shop editor
   sortOrder   Int      @default(0)
+  globalLimit Int?    // max total sales across all buyers; null = unlimited
   categoryId  String?
   parentId    String?  // set = this is a subpackage (option) of the parent package
   createdAt   DateTime @default(now())
@@ -500,8 +502,25 @@ model StorePackage {
   categoryRef StoreCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   parent   StorePackage? @relation("SubPackages", fields: [parentId], references: [id], onDelete: Cascade)
   subPackages StorePackage[] @relation("SubPackages")
+  purchases   StorePurchase[]
 
   @@map("store_packages")
+}
+
+// One completed store checkout. Written by the Stripe webhook; used to enforce globalLimit.
+model StorePurchase {
+  id              String   @id @default(cuid())
+  websiteId       String
+  packageId       String
+  stripeSessionId String   @unique
+  amountCents     Int
+  createdAt       DateTime @default(now())
+
+  website Website      @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  pkg     StorePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+  @@map("store_purchases")
 }
 
 model StoreCategory {
