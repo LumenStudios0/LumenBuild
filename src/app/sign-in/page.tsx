@@ -2,7 +2,7 @@
 
 import { signIn } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 
 const ERROR_MESSAGES: Record<string, string> = {
   OAuthAccountNotLinked: 'That email is already used with a different sign-in method.',
@@ -10,7 +10,16 @@ const ERROR_MESSAGES: Record<string, string> = {
   Default: 'Something went wrong signing you in. Please try again.',
 }
 
+// useSearchParams must sit inside a Suspense boundary, or Next.js fails the static build of this page.
 export default function SignInPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignInForm />
+    </Suspense>
+  )
+}
+
+function SignInForm() {
   const params = useSearchParams()
   const errorCode = params.get('error')
   const [pendingProvider, setPendingProvider] = useState<string | null>(null)
