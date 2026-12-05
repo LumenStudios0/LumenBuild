@@ -34,10 +34,10 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
       subdomain,
       status: original.currentVersion ? 'READY' : 'DRAFT',
       serverInfo: original.serverInfo
-        ? { create: { ...original.serverInfo, id: undefined, websiteId: undefined } }
+        ? { create: (({ id: _id, websiteId: _websiteId, ...fields }) => fields)(original.serverInfo) }
         : undefined,
       settings: original.settings
-        ? { create: { ...original.settings, id: undefined, websiteId: undefined } }
+        ? { create: (({ id: _id, websiteId: _websiteId, ...fields }) => fields)(original.settings) }
         : undefined,
       versions: original.currentVersion
         ? {
