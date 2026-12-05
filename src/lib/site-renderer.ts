@@ -1,3 +1,4 @@
+import { sanitizeSiteHtml } from '@/lib/html-sanitize'
 import { normalizeStoreTemplate } from '@/lib/store-templates'
 // Turns the AI's structured JSON website document into a real, standalone HTML page - not a
 // screenshot. Used both for the live editor preview (spec Step 8: "do not use a static screenshot
@@ -33,6 +34,8 @@ export interface CanvasElement {
 export const CANVAS_WIDTH = 1200
 
 export interface WebsiteDocument {
+  /** A complete, sanitized HTML page written by the generator. When present it is the whole site. */
+  customHtml?: string
   theme?: WebsiteTheme
   sections?: WebsiteSection[]
   /** Free-form elements placed by the manual editor. Rendered after the sections, on a canvas. */
@@ -349,6 +352,9 @@ function resolveFont(requested: string | undefined): { css: string; link: string
 }
 
 export function renderWebsiteHtml(document: WebsiteDocument | null | undefined, ctx: RenderContext = {}): string {
+  if (typeof document?.customHtml === 'string' && document.customHtml.trim()) {
+    return sanitizeSiteHtml(document.customHtml)
+  }
   const theme = document?.theme ?? {}
   const sections = Array.isArray(document?.sections) ? document!.sections! : []
   const elements = Array.isArray(document?.elements) ? document!.elements! : []

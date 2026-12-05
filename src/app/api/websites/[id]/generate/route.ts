@@ -11,7 +11,13 @@ import {
   getCreditSummary,
 } from '@/lib/tokens'
 import { assertUserNotRateLimited, acquireGlobalSlot } from '@/lib/rate-limit'
-import { callAiProvider, WEBSITE_GENERATION_SYSTEM_PROMPT, WEBSITE_EDIT_SYSTEM_PROMPT } from '@/lib/ai/service'
+import {
+  callAiProvider,
+  WEBSITE_EDIT_SYSTEM_PROMPT,
+  WEBSITE_HTML_EDIT_SYSTEM_PROMPT,
+  WEBSITE_HTML_SYSTEM_PROMPT,
+} from '@/lib/ai/service'
+import { sanitizeSiteHtml } from '@/lib/html-sanitize'
 import { DEFAULT_MODEL_KEY, isValidModelKey, parseAllowedModels } from '@/lib/ai/models'
 
 const bodySchema = z.object({
@@ -85,13 +91,24 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
   await db.website.update({ where: { id: website.id }, data: { status: 'GENERATING' } })
 
+  // New sites are written as complete HTML pages. Existing sites keep their own format: an HTML page
+  // is edited as HTML, and an older structured-section site is edited with the section editor.
+  const currentContent = website.currentVersion?.content as { customHtml?: unknown } | null | undefined
+  const existingIsHtml = mode === 'edit' && typeof currentContent?.customHtml === 'string'
+  const systemPrompt =
+    mode === 'edit'
+      ? existingIsHtml
+        ? WEBSITE_HTML_EDIT_SYSTEM_PROMPT
+        : WEBSITE_EDIT_SYSTEM_PROMPT
+      : WEBSITE_HTML_SYSTEM_PROMPT
+
   let slot: Awaited<ReturnType<typeof acquireGlobalSlot>> | null = null
   let aiResult
   try {
     slot = await acquireGlobalSlot()
     aiResult = await callAiProvider({
       kind,
-      systemPrompt: mode === 'edit' ? WEBSITE_EDIT_SYSTEM_PROMPT : WEBSITE_GENERATION_SYSTEM_PROMPT,
+      systemPrompt,
       userPrompt: prompt,
       modelKey,
       existingDocument: mode === 'edit' ? website.currentVersion?.content : undefined,
@@ -123,7 +140,17 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
   let document: unknown
   try {
-    document = JSON.parse(aiResult.content)
+    const parsed = JSON.parse(aiResult.content) as { html?: unknown; changeSummary?: unknown }
+    if (typeof parsed?.html === 'string') {
+      const safeHtml = sanitizeSiteHtml(parsed.html)
+      if (!safeHtml.trim()) throw new Error('empty html')
+      document = {
+        customHtml: safeHtml,
+        changeSummary: typeof parsed.changeSummary === 'string' ? parsed.changeSummary : undefined,
+      }
+    } else {
+      document = parsed
+    }
   } catch {
     await db.website.update({ where: { id: website.id }, data: { status: 'FAILED' } })
     await settleUsage({
