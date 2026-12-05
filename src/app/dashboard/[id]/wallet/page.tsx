@@ -5,6 +5,7 @@ import { BackButton } from '@/components/back-button'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { getWallet, type WalletPayout } from '@/lib/stripe-wallet'
+import { ownerFeeBps } from '@/lib/store-fee-owner'
 import { money, dayInZone, whenInZone } from '@/lib/money-format'
 import { validTimeZone } from '@/lib/timezone'
 import { MoneyTabs } from '../money-tabs'
@@ -38,6 +39,7 @@ export default async function WalletPage({ params }: { params: { id: string } })
 
   const tz = validTimeZone(cookies().get('lb_tz')?.value)
   const wallet = await getWallet(website.stripeAccountId, website.stripePayoutsReady)
+  const feeBps = await ownerFeeBps(userId)
 
   // Keep the stored "ready" flag in step with what Stripe says now.
   if (wallet.connected && wallet.ready !== website.stripePayoutsReady) {
@@ -252,7 +254,7 @@ export default async function WalletPage({ params }: { params: { id: string } })
       <section className="money-card">
         <h2>What a sale pays you</h2>
         <p className="money-muted">Try a price to see what you keep from one sale.</p>
-        <FeeCalculator />
+        <FeeCalculator feeBps={feeBps} />
       </section>
     </div>
   )

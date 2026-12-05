@@ -545,6 +545,12 @@ model StorePurchase {
   packageId       String
   stripeSessionId String   @unique
   amountCents     Int
+  // The LumenBuild fee charged on this sale, in cents. Set at purchase so a later plan change
+  // does not rewrite past revenue. Null only on sales made before fee tiers existed (backfilled).
+  platformFeeCents Int?
+  // Estimated Stripe card processing fee the owner's account paid on this sale (on_behalf_of), in cents.
+  // Null on sales made before owners paid Stripe's fee.
+  stripeFeeCents  Int?
   createdAt       DateTime @default(now())
 
   website Website      @relation(fields: [websiteId], references: [id], onDelete: Cascade)

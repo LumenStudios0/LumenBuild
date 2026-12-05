@@ -1022,6 +1022,12 @@ button {
 .subscription-plan-models-hint {
   color: #877d98;
 }
+.subscription-plan-fee {
+  font-size: 13px;
+  color: #877d98;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
 
 .subscription-feature-list {
   list-style: none;

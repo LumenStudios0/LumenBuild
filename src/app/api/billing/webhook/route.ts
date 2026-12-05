@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { db } from '@/lib/db'
 import { getStripe } from '@/lib/billing'
+import { DEFAULT_STORE_FEE_BPS, platformFeeFor, stripeFeeEstimateFor } from '@/lib/store-fees'
 
 // Stripe calls this endpoint. The signature check makes sure the request really came from Stripe.
 // Only this route changes a user's paid plan after checkout, so nothing the browser sends can
@@ -45,13 +46,21 @@ async function recordStorePurchase(checkout: Stripe.Checkout.Session) {
     select: { id: true, websiteId: true, deliveryCommands: true },
   })
   if (!pkg) return
+  // The fee the checkout was created with. Falls back to the Free rate if the metadata is missing.
+  const amountCents = checkout.amount_total ?? 0
+  const storedFee = Number(checkout.metadata?.platformFeeCents)
+  const platformFeeCents = Number.isInteger(storedFee) && storedFee >= 0 ? storedFee : platformFeeFor(amountCents, DEFAULT_STORE_FEE_BPS)
+  const storedStripeFee = Number(checkout.metadata?.stripeFeeCents)
+  const stripeFeeCents = Number.isInteger(storedStripeFee) && storedStripeFee >= 0 ? storedStripeFee : stripeFeeEstimateFor(amountCents)
   const purchase = await db.storePurchase.upsert({
     where: { stripeSessionId: checkout.id },
     create: {
       websiteId: pkg.websiteId,
       packageId: pkg.id,
       stripeSessionId: checkout.id,
-      amountCents: checkout.amount_total ?? 0,
+      amountCents,
+      platformFeeCents,
+      stripeFeeCents,
     },
     update: {},
   })
@@ -93,6 +102,7 @@ async function handleCheckoutCompleted(checkout: Stripe.Checkout.Session) {
         planId: plan.id,
         status: 'ACTIVE',
         renewsAt,
+        trialEndsAt: null,
         stripeCustomerId,
         stripeSubscriptionId,
       },
@@ -100,6 +110,7 @@ async function handleCheckoutCompleted(checkout: Stripe.Checkout.Session) {
         planId: plan.id,
         status: 'ACTIVE',
         renewsAt,
+        trialEndsAt: null,
         cancelAtPeriodEnd: false,
         stripeCustomerId,
         stripeSubscriptionId,
@@ -138,16 +149,40 @@ async function handleCheckoutCompleted(checkout: Stripe.Checkout.Session) {
 async function handleSubscriptionEnded(subscription: Stripe.Subscription) {
   const userId = subscription.metadata?.userId
   if (!userId) return
+  const current = await db.userSubscription.findUnique({ where: { userId }, select: { stripeSubscriptionId: true } })
+  if (current?.stripeSubscriptionId !== subscription.id) return
+
+  const free = await db.subscriptionPlan.findUnique({ where: { tier: 'FREE' } })
+  if (!free) throw new Error('No SubscriptionPlan row for tier FREE')
+
   await db.$transaction([
-    db.userSubscription.updateMany({
-      where: { userId, stripeSubscriptionId: subscription.id },
-      data: { status: 'CANCELED' },
+    db.userSubscription.update({
+      where: { userId },
+      data: { planId: free.id, status: 'CANCELED', trialEndsAt: null, renewsAt: null, cancelAtPeriodEnd: false },
+    }),
+    db.aiCreditBalance.upsert({
+      where: { userId },
+      create: {
+        userId,
+        monthlyAllowance: free.monthlyCredits,
+        refillIntervalHours: free.tokenRefillHours,
+        creditsUsed: 0,
+        periodStart: new Date(),
+        periodEnd: new Date(Date.now() + free.tokenRefillHours * 60 * 60 * 1000),
+      },
+      update: {
+        monthlyAllowance: free.monthlyCredits,
+        refillIntervalHours: free.tokenRefillHours,
+        creditsUsed: 0,
+        periodStart: new Date(),
+        periodEnd: new Date(Date.now() + free.tokenRefillHours * 60 * 60 * 1000),
+      },
     }),
     db.systemLog.create({
       data: {
         userId,
         category: 'SUBSCRIPTION_CHANGE',
-        message: 'Subscription ended in Stripe',
+        message: 'Subscription ended in Stripe; account moved to Free',
         metadata: { stripeSubscriptionId: subscription.id },
       },
     }),

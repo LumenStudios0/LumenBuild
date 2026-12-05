@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { netCents, platformFeeCents } from '@/lib/revenue'
+import { saleFees, saleNetCents } from '@/lib/revenue'
 
 // Spreadsheet programs run a cell that starts with = + - @ as a formula. Prefix those so a crafted
 // product or player name cannot run one when the owner opens the file.
@@ -28,7 +28,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     where: { websiteId: website.id },
     orderBy: { createdAt: 'desc' },
     take: 10_000,
-    select: { id: true, amountCents: true, createdAt: true, pkg: { select: { name: true, parent: { select: { name: true } } } } },
+    select: { id: true, amountCents: true, platformFeeCents: true, stripeFeeCents: true, createdAt: true, pkg: { select: { name: true, parent: { select: { name: true } } } } },
   })
   const deliveries = sales.length
     ? await db.storeDelivery.findMany({
@@ -38,7 +38,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     : []
   const buyer = new Map(deliveries.map((d) => [d.purchaseId, d.minecraftName]))
 
-  const header = ['Date (UTC)', 'Product', 'Option of', 'Price (USD)', 'Platform fee (USD)', 'You receive (USD)', 'Minecraft name']
+  const header = ['Date (UTC)', 'Product', 'Option of', 'Price (USD)', 'Platform fee (USD)', 'Stripe fee, estimated (USD)', 'You receive (USD)', 'Minecraft name']
   const lines = [header.map(csvCell).join(',')]
   for (const sale of sales) {
     lines.push(
@@ -47,8 +47,9 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
         sale.pkg.name,
         sale.pkg.parent?.name ?? '',
         money(sale.amountCents),
-        money(platformFeeCents(sale.amountCents)),
-        money(netCents(sale.amountCents)),
+        money(saleFees(sale).platform),
+        money(saleFees(sale).stripe),
+        money(saleNetCents(sale)),
         buyer.get(sale.id) ?? '',
       ]
         .map(csvCell)

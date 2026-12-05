@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { BackButton } from '@/components/back-button'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { getRevenue, netCents } from '@/lib/revenue'
+import { getRevenue } from '@/lib/revenue'
 import { money, whenInZone } from '@/lib/money-format'
 import { validTimeZone } from '@/lib/timezone'
 import { MoneyTabs } from '../money-tabs'
@@ -38,7 +38,7 @@ export default async function RevenuePage({ params }: { params: { id: string } }
       <h1>Revenue: {website.name}</h1>
       <MoneyTabs websiteId={website.id} active="revenue" />
       <p className="money-sub">
-        What buyers paid, after LumenBuild&apos;s 3% platform fee. Refunds are not taken off here. The Wallet tab shows what Stripe actually moved.
+        What buyers paid, after LumenBuild&apos;s platform fee and Stripe&apos;s estimated card fee on each sale. Refunds are not taken off here. The Wallet tab shows what Stripe actually moved.
       </p>
 
       <section className="money-card money-goal-card">
@@ -199,7 +199,7 @@ export default async function RevenuePage({ params }: { params: { id: string } }
                     </td>
                     <td>{s.buyer ?? <span className="money-muted">not recorded</span>}</td>
                     <td>{money(s.grossCents)}</td>
-                    <td>{money(netCents(s.grossCents))}</td>
+                    <td>{money(s.grossCents - s.feeCents)}</td>
                   </tr>
                 ))}
               </tbody>

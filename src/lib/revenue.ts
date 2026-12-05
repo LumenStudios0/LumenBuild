@@ -1,24 +1,52 @@
 import { db } from '@/lib/db'
-import { STORE_PLATFORM_FEE_PERCENT } from '@/lib/store-fees'
+import { DEFAULT_STORE_FEE_BPS, platformFeeFor } from '@/lib/store-fees'
 import { calendarDate, dayKey, zonedMidnight } from '@/lib/timezone'
 
 const DAY_MS = 86_400_000
 
-// Money the owner keeps from a gross amount: the 3% platform fee is taken off each sale.
-export function platformFeeCents(grossCents: number): number {
-  return Math.round((grossCents * STORE_PLATFORM_FEE_PERCENT) / 100)
-}
-export function netCents(grossCents: number): number {
-  return grossCents - platformFeeCents(grossCents)
+interface SaleFeeFields {
+  amountCents: number
+  platformFeeCents: number | null
+  stripeFeeCents: number | null
 }
 
-async function totals(websiteId: string, from: Date, to: Date) {
-  const r = await db.storePurchase.aggregate({
-    where: { websiteId, createdAt: { gte: from, lt: to } },
-    _sum: { amountCents: true },
-    _count: { _all: true },
-  })
-  return { gross: r._sum.amountCents ?? 0, sales: r._count._all }
+// The fees taken off one sale. Sales from before fee tiers have no stored platform fee and were all charged
+// the Free rate. Sales from before owners paid Stripe's fee have no Stripe fee, so the owner paid none.
+export function saleFees(sale: SaleFeeFields): { platform: number; stripe: number; total: number } {
+  const platform = sale.platformFeeCents ?? platformFeeFor(sale.amountCents, DEFAULT_STORE_FEE_BPS)
+  const stripe = sale.stripeFeeCents ?? 0
+  return { platform, stripe, total: platform + stripe }
+}
+
+// What the owner keeps from one sale.
+export function saleNetCents(sale: SaleFeeFields): number {
+  return sale.amountCents - saleFees(sale).total
+}
+
+interface Totals {
+  gross: number
+  fee: number
+  sales: number
+}
+
+async function totals(websiteId: string, from: Date, to: Date): Promise<Totals> {
+  const range = { websiteId, createdAt: { gte: from, lt: to } }
+  const [r, legacy] = await Promise.all([
+    db.storePurchase.aggregate({
+      where: range,
+      _sum: { amountCents: true, platformFeeCents: true, stripeFeeCents: true },
+      _count: { _all: true },
+    }),
+    db.storePurchase.aggregate({
+      where: { ...range, platformFeeCents: null },
+      _sum: { amountCents: true },
+    }),
+  ])
+  return {
+    gross: r._sum.amountCents ?? 0,
+    fee: (r._sum.platformFeeCents ?? 0) + (r._sum.stripeFeeCents ?? 0) + platformFeeFor(legacy._sum.amountCents ?? 0, DEFAULT_STORE_FEE_BPS),
+    sales: r._count._all,
+  }
 }
 
 function percentChange(current: number, previous: number): number | null {
@@ -33,13 +61,13 @@ export interface RevenueSnapshot {
   averageOrderCents: number | null
   topAllTime: Array<{ id: string; name: string; parentName: string | null; imageUrl: string | null; grossCents: number; sales: number }>
   topLast30: Array<{ id: string; name: string; parentName: string | null; imageUrl: string | null; grossCents: number; sales: number }>
-  recent: Array<{ id: string; name: string; parentName: string | null; grossCents: number; createdAt: Date; buyer: string | null }>
+  recent: Array<{ id: string; name: string; parentName: string | null; grossCents: number; feeCents: number; createdAt: Date; buyer: string | null }>
   soldOut: Array<{ id: string; name: string }>
   almostSoldOut: Array<{ id: string; name: string; left: number }>
   goal: { goalCents: number | null; monthNetCents: number; paceNetCents: number; dayOfMonth: number; daysInMonth: number }
 }
 
-// Everything the revenue page shows. Money here is what buyers paid, with the 3% platform fee taken off.
+// Everything the revenue page shows. Money here is what buyers paid, less each sale's platform fee and estimated Stripe fee.
 // Refunds are not subtracted here; the Wallet page shows what Stripe actually moved.
 export async function getRevenue(websiteId: string, tz: string, goalCents: number | null, now = new Date()): Promise<RevenueSnapshot> {
   const { y, m, d } = calendarDate(now, tz)
@@ -84,7 +112,7 @@ export async function getRevenue(websiteId: string, tz: string, goalCents: numbe
       where: { websiteId },
       orderBy: { createdAt: 'desc' },
       take: 25,
-      select: { id: true, amountCents: true, createdAt: true, pkg: { select: { name: true, parent: { select: { name: true } } } } },
+      select: { id: true, amountCents: true, platformFeeCents: true, stripeFeeCents: true, createdAt: true, pkg: { select: { name: true, parent: { select: { name: true } } } } },
     }),
     db.storePackage.findMany({
       where: { websiteId, globalLimit: { not: null } },
@@ -96,7 +124,7 @@ export async function getRevenue(websiteId: string, tz: string, goalCents: numbe
     key: w.key,
     label: w.label,
     grossCents: windowTotals[i].cur.gross,
-    netCents: netCents(windowTotals[i].cur.gross),
+    netCents: windowTotals[i].cur.gross - windowTotals[i].cur.fee,
     sales: windowTotals[i].cur.sales,
     deltaPct: percentChange(windowTotals[i].cur.gross, windowTotals[i].prev.gross),
   }))
@@ -104,7 +132,7 @@ export async function getRevenue(websiteId: string, tz: string, goalCents: numbe
     key: 'all',
     label: 'All time',
     grossCents: allTime.gross,
-    netCents: netCents(allTime.gross),
+    netCents: allTime.gross - allTime.fee,
     sales: allTime.sales,
     deltaPct: null,
   })
@@ -173,7 +201,7 @@ export async function getRevenue(websiteId: string, tz: string, goalCents: numbe
     .filter((p) => p.left > 0 && p.left <= 5)
 
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate()
-  const monthNet = netCents(mtd.gross)
+  const monthNet = mtd.gross - mtd.fee
 
   return {
     periods,
@@ -187,6 +215,7 @@ export async function getRevenue(websiteId: string, tz: string, goalCents: numbe
       name: s.pkg.name,
       parentName: s.pkg.parent?.name ?? null,
       grossCents: s.amountCents,
+      feeCents: saleFees(s).total,
       createdAt: s.createdAt,
       buyer: buyerByPurchase.get(s.id) ?? null,
     })),

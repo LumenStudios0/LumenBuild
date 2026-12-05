@@ -8,6 +8,7 @@ import { parseAllowedModels } from '@/lib/ai/models'
 import { CheckoutPanel } from './checkout-panel'
 import { PRICE_INFO, SUBSCRIPTION_PRICE_IDS } from '@/lib/billing'
 import { expireTrialIfNeeded } from '@/lib/trials'
+import { feeBpsForTier, feePercentLabel } from '@/lib/store-fees'
 import { RedeemCode } from './redeem-code'
 
 function describeRefillCadence(hours: number): string {
@@ -109,6 +110,9 @@ export default async function SubscriptionPage() {
                   </>
                 )}
                 {models.length > 1 && <span className="subscription-plan-models-hint"> (switch any time)</span>}
+              </p>
+              <p className="subscription-plan-fee">
+                Store sales: {feePercentLabel(feeBpsForTier(plan.tier))} LumenBuild fee per sale, plus Stripe&apos;s card fee.
               </p>
               <ul className="subscription-feature-list">
                 {features.length > 0 ? (

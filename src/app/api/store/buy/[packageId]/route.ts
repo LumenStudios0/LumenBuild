@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getStripe } from '@/lib/billing'
-import { STORE_PLATFORM_FEE_PERCENT } from '@/lib/store-fees'
+import { ownerFeeBps } from '@/lib/store-fee-owner'
+import { platformFeeFor, stripeFeeEstimateFor } from '@/lib/store-fees'
 import { MINECRAFT_NAME_PATTERN } from '@/lib/server-token'
 
 // Asks for the in-game name before checkout. Plain HTML, GET form, no scripts.
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest, { params }: { params: { packageI
       website: { published: true, stripePayoutsReady: true, stripeAccountId: { not: null } },
     },
     include: {
-      website: { select: { subdomain: true, stripeAccountId: true } },
+      website: { select: { userId: true, subdomain: true, stripeAccountId: true } },
       categoryRef: { select: { visible: true } },
     },
   })
@@ -53,6 +54,10 @@ export async function GET(request: NextRequest, { params }: { params: { packageI
   if (!mc) return nameForm(pkg.id, pkg.name, false)
   if (!MINECRAFT_NAME_PATTERN.test(mc)) return nameForm(pkg.id, pkg.name, true)
 
+  // The platform fee depends on the owner's plan: 0.5% on Ultimate and Ultra, 3% on Pro and Free.
+  // It is stored on the session so the purchase keeps the rate it was charged at.
+  const platformFeeCents = platformFeeFor(pkg.priceCents, await ownerFeeBps(pkg.website.userId))
+  const stripeFeeCents = stripeFeeEstimateFor(pkg.priceCents)
   const origin = new URL(request.url).origin
   const session = await getStripe().checkout.sessions.create({
     mode: 'payment',
@@ -67,11 +72,13 @@ export async function GET(request: NextRequest, { params }: { params: { packageI
       },
     ],
     payment_intent_data: {
-      application_fee_amount: Math.round((pkg.priceCents * STORE_PLATFORM_FEE_PERCENT) / 100),
+      application_fee_amount: platformFeeCents,
       transfer_data: { destination: pkg.website.stripeAccountId },
-      metadata: { packageId: pkg.id, subdomain: pkg.website.subdomain, minecraftName: mc },
+      // The owner's account is the merchant of record, so Stripe's processing fee comes out of their balance.
+      on_behalf_of: pkg.website.stripeAccountId,
+      metadata: { packageId: pkg.id, subdomain: pkg.website.subdomain, minecraftName: mc, platformFeeCents: String(platformFeeCents), stripeFeeCents: String(stripeFeeCents) },
     },
-    metadata: { packageId: pkg.id, subdomain: pkg.website.subdomain, minecraftName: mc },
+    metadata: { packageId: pkg.id, subdomain: pkg.website.subdomain, minecraftName: mc, platformFeeCents: String(platformFeeCents), stripeFeeCents: String(stripeFeeCents) },
     // Send buyers back to the store page on the platform; it's the one URL we know is live.
     success_url: `${origin}/sites/${encodeURIComponent(pkg.website.subdomain)}?purchase=success`,
     cancel_url: `${origin}/sites/${encodeURIComponent(pkg.website.subdomain)}?purchase=cancelled`,
