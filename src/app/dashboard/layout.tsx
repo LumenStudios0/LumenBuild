@@ -11,10 +11,12 @@ import { LEGAL_VERSION } from '@/lib/legal'
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // Nobody uses the dashboard until they accept the current legal version.
   const session = await getServerSession(authOptions)
+  let isAdmin = false
   if (session?.user) {
     const userId = (session.user as { id: string }).id
-    const user = await db.user.findUnique({ where: { id: userId }, select: { legalVersion: true } })
+    const user = await db.user.findUnique({ where: { id: userId }, select: { legalVersion: true, isAdmin: true } })
     if (user?.legalVersion !== LEGAL_VERSION) redirect('/accept-terms')
+    isAdmin = user?.isAdmin ?? false
   }
 
   return (
@@ -44,6 +46,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <Link href="/dashboard/support" className="dashboard-sidebar-link">
           My Tickets
         </Link>
+        {isAdmin && (
+          <Link href="/admin" className="dashboard-sidebar-link dashboard-sidebar-link-admin">
+            Admin Panel
+          </Link>
+        )}
       </nav>
       <div className="dashboard-shell-content">{children}</div>
     </div>

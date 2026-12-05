@@ -825,6 +825,18 @@ button {
   color: #b6adc5 !important;
 }
 
+.dashboard-sidebar-link-admin {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: #c0a3ff !important;
+  font-weight: 700;
+}
+
+.dashboard-sidebar-link-admin:hover {
+  color: #fff !important;
+}
+
 .dashboard-shell-content {
   flex: 1;
   min-width: 0;
