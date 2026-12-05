@@ -295,11 +295,13 @@ model SupportTicket {
   subject      String
   status       TicketStatus @default(OPEN)
   priorityRank Int          @default(4)
+  category     String       @default("GENERAL")
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages TicketMessage[]
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages    TicketMessage[]
+  attachments TicketAttachment[]
 
   @@map("support_tickets")
 }
@@ -312,9 +314,29 @@ model TicketMessage {
   body      String   @db.Text
   createdAt DateTime @default(now())
 
-  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  ticket      SupportTicket     @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  attachments TicketAttachment[]
 
   @@map("ticket_messages")
+}
+
+// Files attached to a ticket or a reply (screenshots, project zips, config files). Stored in Postgres so they
+// survive container rebuilds without a volume.
+model TicketAttachment {
+  id         String   @id @default(cuid())
+  ticketId   String
+  messageId  String?
+  uploaderId String
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  data       Bytes
+  createdAt  DateTime @default(now())
+
+  ticket  SupportTicket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message TicketMessage?  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("ticket_attachments")
 }
 
 // A code that grants a free trial of one plan. Staff create these; customers redeem them on the subscription page.

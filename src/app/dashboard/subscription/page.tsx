@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
@@ -41,6 +42,7 @@ export default async function SubscriptionPage() {
     <div className="settings-page subscription-page">
       <header className="subscription-hero">
         <p className="subscription-eyebrow">Plans</p>
+        <BackButton fallback="/dashboard" />
         <h1>Choose the plan that fits your build</h1>
         <p className="subscription-hero-sub">
           Upgrade or switch at any time. Every paid plan unlocks more AI power, more websites and premium themes.

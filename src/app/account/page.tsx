@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
@@ -22,6 +23,7 @@ export default async function AccountPage() {
 
   return (
     <div className="settings-page">
+      <BackButton fallback="/dashboard" />
       <h1>Account Settings</h1>
 
       <section className="settings-section">

@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -40,9 +41,7 @@ export default async function ReviewsPage() {
 
   return (
     <div className="settings-page admin-page">
-      <p>
-        <Link href="/admin">← Back to admin</Link>
-      </p>
+      <BackButton fallback="/admin" />
       <h1>Site review queue</h1>
       <p className="settings-section-hint">
         Ultra is reviewed first, then Ultimate, Pro and Free. Within a tier, the oldest request goes first.

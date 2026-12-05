@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -14,15 +15,13 @@ export default async function StaffTicketPage({ params }: { params: { id: string
 
   const ticket = await db.supportTicket.findUnique({
     where: { id: params.id },
-    include: { messages: { orderBy: { createdAt: 'asc' } }, user: { select: { name: true, email: true } } },
+    include: { messages: { orderBy: { createdAt: 'asc' }, include: { attachments: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } } } }, user: { select: { name: true, email: true } } },
   })
   if (!ticket) notFound()
 
   return (
     <div className="settings-page admin-page">
-      <p>
-        <Link href="/admin/tickets">← All tickets</Link>
-      </p>
+      <BackButton fallback="/admin/tickets" />
       <p className="settings-section-hint">
         From {ticket.user.name ?? '—'} ({ticket.user.email ?? '—'})
       </p>
@@ -30,8 +29,9 @@ export default async function StaffTicketPage({ params }: { params: { id: string
         ticketId={ticket.id}
         subject={ticket.subject}
         status={ticket.status}
+        category={ticket.category}
         isStaffView
-        messages={ticket.messages.map((m) => ({ id: m.id, isStaff: m.isStaff, body: m.body, createdAt: m.createdAt.toISOString() }))}
+        messages={ticket.messages.map((m) => ({ id: m.id, isStaff: m.isStaff, body: m.body, createdAt: m.createdAt.toISOString(), attachments: m.attachments }))}
       />
     </div>
   )

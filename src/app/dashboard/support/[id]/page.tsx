@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -12,21 +13,20 @@ export default async function CustomerTicketPage({ params }: { params: { id: str
 
   const ticket = await db.supportTicket.findFirst({
     where: { id: params.id, userId },
-    include: { messages: { orderBy: { createdAt: 'asc' } } },
+    include: { messages: { orderBy: { createdAt: 'asc' }, include: { attachments: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true } } } } },
   })
   if (!ticket) notFound()
 
   return (
     <div className="settings-page">
-      <p>
-        <Link href="/dashboard/support">← All tickets</Link>
-      </p>
+      <BackButton fallback="/dashboard/support" />
       <TicketThread
         ticketId={ticket.id}
         subject={ticket.subject}
         status={ticket.status}
+        category={ticket.category}
         isStaffView={false}
-        messages={ticket.messages.map((m) => ({ id: m.id, isStaff: m.isStaff, body: m.body, createdAt: m.createdAt.toISOString() }))}
+        messages={ticket.messages.map((m) => ({ id: m.id, isStaff: m.isStaff, body: m.body, createdAt: m.createdAt.toISOString(), attachments: m.attachments }))}
       />
     </div>
   )

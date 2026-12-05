@@ -1392,3 +1392,13 @@ button {
 .ticket-message p { margin: 6px 0 0; white-space: pre-wrap; }
 .ticket-reply { display: flex; flex-direction: column; gap: 8px; }
 .ticket-reply textarea { width: 100%; }
+
+.back-button { background: none; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 6px 12px; color: #b6adc5; cursor: pointer; font-size: 13px; margin-bottom: 12px; }
+.back-button:hover { color: #f5f0ff; border-color: rgba(123,63,242,0.5); }
+.attachment-picker { display: flex; flex-direction: column; gap: 4px; }
+.attachment-picker input[type=file] { color: #b6adc5; font-size: 13px; }
+.attachment-names { color: #c0a3ff; }
+.ticket-attachments { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.ticket-attachment img { max-width: 320px; max-height: 240px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); display: block; margin-bottom: 4px; }
+.ticket-attachment a { color: #c0a3ff; font-size: 13px; }
+.ticket-new select, .ticket-reply select { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 10px; color: #f5f0ff; }

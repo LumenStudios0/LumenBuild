@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -14,6 +15,7 @@ export default async function SupportPage() {
 
   return (
     <div className="settings-page">
+      <BackButton fallback="/dashboard" />
       <h1>Support</h1>
       <section className="settings-section">
         <h2>Open a ticket</h2>

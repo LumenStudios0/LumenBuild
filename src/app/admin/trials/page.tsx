@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -19,9 +20,7 @@ export default async function TrialsPage() {
 
   return (
     <div className="settings-page admin-page">
-      <p>
-        <Link href="/admin">← Back to admin</Link>
-      </p>
+      <BackButton fallback="/admin" />
       <h1>Trials and codes</h1>
       <TrialsAdmin
         plans={plans.filter((p) => p.tier !== 'FREE').map((p) => ({ id: p.id, name: p.name }))}

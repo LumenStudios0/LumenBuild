@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
@@ -30,6 +31,7 @@ export default async function AdminPage() {
 
   return (
     <div className="settings-page admin-page">
+      <BackButton fallback="/dashboard" />
       <h1>Admin</h1>
       <p>
         <a href="/admin/members">Members and staff →</a> · <a href="/admin/reviews">Review queue →</a> · <a href="/admin/tickets">Tickets →</a> · <a href="/admin/trials">Trials and codes →</a>

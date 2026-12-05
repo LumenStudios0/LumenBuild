@@ -1,6 +1,6 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { notFound, redirect } from 'next/navigation'
-import Link from 'next/link'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { normalizeStoreTemplate } from '@/lib/store-templates'
@@ -39,9 +39,7 @@ export default async function StoreEditorPage({
 
   return (
     <div className="settings-page">
-      <p>
-        <Link href={`/dashboard/${website.id}/settings`}>← Back to settings</Link>
-      </p>
+      <BackButton fallback="/dashboard" />
       <h1>Shop: {website.name}</h1>
       <p className="settings-section-hint">
         Build your shop here. New packages are added to a category automatically; subpackages appear as options under a main package.

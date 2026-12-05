@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -23,9 +24,7 @@ export default async function StaffTicketsPage() {
 
   return (
     <div className="settings-page admin-page">
-      <p>
-        <Link href="/admin">← Back to admin</Link>
-      </p>
+      <BackButton fallback="/admin" />
       <h1>Support tickets</h1>
       <p className="settings-section-hint">Open tickets, Ultra first, then the oldest first within a tier.</p>
       <section className="settings-section">

@@ -1,3 +1,4 @@
+import { BackButton } from '@/components/back-button'
 import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -37,9 +38,7 @@ export default async function MembersPage({ searchParams }: { searchParams: { q?
 
   return (
     <div className="settings-page admin-page">
-      <p>
-        <Link href="/admin">← Back to admin</Link>
-      </p>
+      <BackButton fallback="/admin" />
       <h1>Members</h1>
 
       <section className="settings-section">
