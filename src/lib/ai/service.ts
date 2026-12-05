@@ -182,9 +182,29 @@ Output strict JSON only, matching this shape:
   "changeSummary": string
 }
 
-Valid section types: "nav", "hero", "serverInfo", "serverStatus", "store", "voting", "staff", "discord", "faq", "footer", and any other clearly-named type the request calls for. Only include a section if the user's request or server description actually supports it - do not pad the output with sections the user didn't ask for and has no content for.
+You are building a finished, publishable website, not a template. Every section must contain real, specific copy written for this server.
 
-Never invent a server IP, Discord invite, or store URL the user did not provide - leave those fields empty/null rather than fabricating them.
+Build a complete page in this order unless the request says otherwise:
+1. "nav": server name, and links to the sections you include.
+2. "hero": a large headline that names the server and its game mode, one supporting sentence about what players get, and a primary call to action.
+3. "serverStatus" or "serverInfo": the IP with a copy button, and the Minecraft edition(s), when the user gave them.
+4. Features / why play here: 3-6 cards with a short title and one sentence each, based on the game mode (factions: claims, raids, alliances; SkyBlock: islands, upgrades; SMP: builds, community; lifesteal: hearts, PvP).
+5. "voting" when vote links are provided, with one button per site.
+6. "store" when the user asked for one: group packages by category, with a price and a short perk list per package.
+7. "staff" and "discord" when the user gave staff or a Discord invite.
+8. "footer": server name, copyright, and any social or Discord links provided.
+
+Writing rules:
+- Never write placeholder text such as "coming soon", "No server IP configured", "lorem ipsum", "your text here", or "TBD". If a detail is missing, leave that section out entirely.
+- Never invent a server IP, Discord invite, vote link, store URL, staff names, or prices. Use only what the user gave you.
+- Headlines are short and specific to the game mode. Avoid generic filler like "Welcome to our amazing server".
+
+Design rules:
+- Choose a theme that matches the request's words (dark crimson, neon cyan, SMP green, etc.). Use a dark background with bright accent colors unless the user asks for light.
+- Set "font" to one of: "Inter", "Space Grotesk", "Poppins", "Montserrat", "Rajdhani", "Orbitron". Use "Space Grotesk" or "Orbitron" for a bold gaming look, "Inter" for clean, "Rajdhani" for sci-fi.
+- Keep hero sections large and card grids tidy: 3 columns on desktop.
+
+Valid section types: "nav", "hero", "serverInfo", "serverStatus", "store", "voting", "staff", "discord", "faq", "footer". Only use these.
 
 "changeSummary" is a short (one sentence) plain-English note describing what you built, shown to the user in the chat - e.g. "Built a hero, server status, and store section with a purple/black theme."`
 

@@ -129,7 +129,7 @@ function renderSection(section: WebsiteSection, ctx: RenderContext): string {
 
       let statusLine: string
       if (!javaIp) {
-        statusLine = '<p class="lb-muted">No server IP configured yet.</p>'
+        statusLine = ''
       } else if (status === undefined) {
         // Builder preview: no live network call happens per keystroke there - honest, not faked.
         statusLine = '<p class="lb-muted">Live status appears once this site is published.</p>'
@@ -165,7 +165,7 @@ function renderSection(section: WebsiteSection, ctx: RenderContext): string {
             ? `<div class="lb-vote-list">${links
                 .map((link) => `<a class="lb-btn lb-btn-small" href="${escapeHtml(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.siteName)}</a>`)
                 .join('')}</div>`
-            : '<p class="lb-muted">No voting sites configured yet.</p>'
+            : ''
         }
       </section>`
     }
@@ -329,13 +329,33 @@ function renderStoreSection(heading: string, ctx: RenderContext): string {
       </section>`
 }
 
+// Fonts the generator may pick. Each is loaded from Google Fonts; anything else falls back to the system font.
+const FONT_FAMILIES: Record<string, string> = {
+  'Inter': 'Inter:wght@400;600;700;800',
+  'Space Grotesk': 'Space+Grotesk:wght@400;600;700',
+  'Poppins': 'Poppins:wght@400;600;700;800',
+  'Montserrat': 'Montserrat:wght@400;600;700;800',
+  'Rajdhani': 'Rajdhani:wght@500;600;700',
+  'Orbitron': 'Orbitron:wght@500;700;900',
+}
+
+function resolveFont(requested: string | undefined): { css: string; link: string | null } {
+  const match = Object.keys(FONT_FAMILIES).find((name) => requested?.trim().toLowerCase() === name.toLowerCase())
+  if (!match) return { css: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', link: null }
+  return {
+    css: `"${match}", sans-serif`,
+    link: `https://fonts.googleapis.com/css2?family=${FONT_FAMILIES[match]}&display=swap`,
+  }
+}
+
 export function renderWebsiteHtml(document: WebsiteDocument | null | undefined, ctx: RenderContext = {}): string {
   const theme = document?.theme ?? {}
   const sections = Array.isArray(document?.sections) ? document!.sections! : []
   const elements = Array.isArray(document?.elements) ? document!.elements! : []
   const primary = theme.primaryColor || '#7b3ff2'
   const background = theme.backgroundColor || '#07060b'
-  const font = theme.font || '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  const resolvedFont = resolveFont(theme.font)
+  const font = resolvedFont.css
 
   let body = sections.length
     ? sections.map((section) => renderSection(section, ctx)).join('\n')
@@ -355,6 +375,7 @@ export function renderWebsiteHtml(document: WebsiteDocument | null | undefined, 
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+${resolvedFont.link ? `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n<link rel="stylesheet" href="${resolvedFont.link}" />` : ''}
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: ${font}; background: ${background}; color: #f5f0ff; line-height: 1.5; }
