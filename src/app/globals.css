@@ -834,8 +834,12 @@ button {
 
 .subscription-plans {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+  align-items: stretch;
+}
+@media (max-width: 900px) {
+  .subscription-plans { grid-template-columns: 1fr; }
 }
 
 .subscription-plan-card h2 {
@@ -882,6 +886,16 @@ button {
 .subscription-plan-card {
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+}
+.subscription-plan-card .buy-now-btn {
+  margin-top: auto;
+}
+.subscription-plan-card .subscription-feature-list {
+  flex: 1 1 auto;
 }
 
 .subscription-plan-featured {
