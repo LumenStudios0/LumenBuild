@@ -71,7 +71,7 @@ export function BuilderWorkspace({
   storePackages: StorePackageData[]
   tebexStoreUrl: string | null
   creditSummary: { creditsRemaining: number; monthlyAllowance: number } | null
-  allowedModels: Array<{ key: string; label: string }>
+  allowedModels: Array<{ key: string; label: string; disabled: boolean; comingSoon: boolean }>
 }) {
   const [document, setDocument] = useState<WebsiteDocument | null>(initialDocument)
   const [messages, setMessages] = useState<ChatMessage[]>(
@@ -83,7 +83,7 @@ export function BuilderWorkspace({
   const [generating, setGenerating] = useState(false)
   const [creditsRemaining, setCreditsRemaining] = useState(creditSummary?.creditsRemaining ?? null)
   const [lastCallCredits, setLastCallCredits] = useState<number | null>(null)
-  const [modelKey, setModelKey] = useState(allowedModels[0]?.key ?? 'gemini-hydrogen')
+  const [modelKey, setModelKey] = useState(allowedModels.find((m) => !m.disabled)?.key ?? 'gemini-hydrogen')
   const [previewWidth, setPreviewWidth] = useState<PreviewWidth>('desktop')
   const [published, setPublished] = useState(website.published)
   const [publishing, setPublishing] = useState(false)
@@ -371,13 +371,13 @@ export function BuilderWorkspace({
             </div>
           )}
 
-          {allowedModels.length > 1 && (
+          {allowedModels.length > 0 && (
             <div className="builder-model-picker">
               <label htmlFor="builder-model-select">AI model</label>
               <select id="builder-model-select" value={modelKey} onChange={(e) => setModelKey(e.target.value)} disabled={generating}>
                 {allowedModels.map((model) => (
-                  <option key={model.key} value={model.key}>
-                    {model.label}
+                  <option key={model.key} value={model.key} disabled={model.disabled} style={model.disabled ? { color: '#6b6780' } : undefined}>
+                    {model.comingSoon ? `${model.label} (under development)` : model.disabled ? `${model.label} (not on your plan)` : model.label}
                   </option>
                 ))}
               </select>

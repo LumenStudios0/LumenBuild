@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { getCreditSummary } from '@/lib/tokens'
-import { parseAllowedModels } from '@/lib/ai/models'
+import { AI_MODELS, MODEL_ORDER, parseAllowedModels } from '@/lib/ai/models'
 import { BuilderWorkspace } from './builder-workspace'
 import type { WebsiteDocument } from '@/lib/site-renderer'
 
@@ -30,9 +30,12 @@ export default async function BuilderPage({ params }: { params: { id: string } }
     getCreditSummary(userId),
     db.userSubscription.findUnique({ where: { userId }, include: { plan: true } }),
   ])
-  const allowedModels = parseAllowedModels(subscription?.plan.allowedModels).map((m) => ({
+  const unlocked = new Set(parseAllowedModels(subscription?.plan.allowedModels).map((m) => m.key))
+  const allowedModels = MODEL_ORDER.map((key) => AI_MODELS[key]).map((m) => ({
     key: m.key,
     label: m.label,
+    disabled: Boolean(m.comingSoon) || !unlocked.has(m.key),
+    comingSoon: Boolean(m.comingSoon),
   }))
 
   return (

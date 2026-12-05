@@ -14,9 +14,38 @@ export interface AiModelConfig {
   /** Raw LLM tokens that equal one credit on this model. Lower = more expensive = drains faster. */
   tokensPerCredit: number
   description: string
+  /** Shown in the picker, greyed out, and rejected by generation until it is switched on. */
+  comingSoon?: boolean
 }
 
 export const AI_MODELS: Record<string, AiModelConfig> = {
+  'claude-haiku': {
+    key: 'claude-haiku',
+    label: 'Claude Haiku',
+    provider: 'anthropic',
+    providerModel: 'claude-haiku-5-5',
+    tokensPerCredit: Math.round(10_000 / 3),
+    description: 'Sharper edits and reasoning, at a moderate credit cost.',
+    comingSoon: true,
+  },
+  'claude-sonnet': {
+    key: 'claude-sonnet',
+    label: 'Claude Sonnet',
+    provider: 'anthropic',
+    providerModel: 'claude-sonnet-5',
+    tokensPerCredit: Math.round(10_000 / 10),
+    description: 'Strong reasoning and edits. Burns credits fast.',
+    comingSoon: true,
+  },
+  'claude-opus': {
+    key: 'claude-opus',
+    label: 'Claude Opus 5.5',
+    provider: 'anthropic',
+    providerModel: 'claude-opus-5-5',
+    tokensPerCredit: Math.round(10_000 / 20),
+    description: 'Our top Claude model. Burns credits fastest.',
+    comingSoon: true,
+  },
   'gemini-hydrogen': {
     key: 'gemini-hydrogen',
     label: 'Gemini 4 Hydrogen',
@@ -30,8 +59,8 @@ export const AI_MODELS: Record<string, AiModelConfig> = {
 
 export const DEFAULT_MODEL_KEY = 'gemini-hydrogen'
 
-/** Ordered worst-to-best. Only one model is offered right now. */
-export const MODEL_ORDER = ['gemini-hydrogen']
+/** Ordered worst-to-best. Models marked comingSoon are listed but greyed out. */
+export const MODEL_ORDER = ['claude-haiku', 'gemini-hydrogen', 'claude-sonnet', 'claude-opus']
 
 export function isValidModelKey(key: string): key is keyof typeof AI_MODELS {
   return key in AI_MODELS
@@ -53,6 +82,8 @@ export function creditsForTokens(modelKey: string, totalTokens: number): number 
  */
 export function parseAllowedModels(allowedModels: unknown): AiModelConfig[] {
   const keys = Array.isArray(allowedModels) ? allowedModels : [DEFAULT_MODEL_KEY]
-  const valid = keys.filter((k): k is string => typeof k === 'string' && isValidModelKey(k)).map((k) => AI_MODELS[k])
+  const valid = keys
+    .filter((k): k is string => typeof k === 'string' && isValidModelKey(k) && !AI_MODELS[k].comingSoon)
+    .map((k) => AI_MODELS[k])
   return valid.length > 0 ? valid : [AI_MODELS[DEFAULT_MODEL_KEY]]
 }
