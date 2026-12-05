@@ -18,6 +18,8 @@ import {
   WEBSITE_HTML_SYSTEM_PROMPT,
 } from '@/lib/ai/service'
 import { sanitizeSiteHtml } from '@/lib/html-sanitize'
+import { buildMultiPageSite } from '@/lib/ai/site-builder'
+import { pageLimitForTier } from '@/lib/site-plan'
 import { DEFAULT_MODEL_KEY, isValidModelKey, parseAllowedModels } from '@/lib/ai/models'
 
 const bodySchema = z.object({
@@ -106,13 +108,16 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   let aiResult
   try {
     slot = await acquireGlobalSlot()
-    aiResult = await callAiProvider({
-      kind,
-      systemPrompt,
-      userPrompt: prompt,
-      modelKey,
-      existingDocument: mode === 'edit' ? website.currentVersion?.content : undefined,
-    })
+    aiResult =
+      mode === 'generate'
+        ? await buildMultiPageSite({ prompt, modelKey, pageLimit: pageLimitForTier(subscription?.plan.tier) })
+        : await callAiProvider({
+            kind,
+            systemPrompt,
+            userPrompt: prompt,
+            modelKey,
+            existingDocument: website.currentVersion?.content,
+          })
   } catch (error) {
     await slot?.release()
     await db.website.update({ where: { id: website.id }, data: { status: 'FAILED' } })

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { renderWebsiteHtml, type WebsiteDocument, type ServerInfoData } from '@/lib/site-renderer'
 import { getServerStatus } from '@/lib/server-status'
+import { rewritePageLinks } from '@/lib/site-pages'
 
 // Public, unauthenticated route handler (not a React page) - this is the actual "published
 // website" (spec Step 16/17). A route handler, not a page, so the raw rendered HTML is returned
@@ -46,7 +47,7 @@ export async function GET(_request: NextRequest, { params }: { params: { subdoma
     serverStatus,
   })
 
-  return new NextResponse(html, {
+  return new NextResponse(rewritePageLinks(html, params.subdomain), {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       // Public sites change only when the owner edits/republishes - safe to cache briefly at

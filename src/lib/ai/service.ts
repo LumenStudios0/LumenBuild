@@ -231,6 +231,28 @@ Hard rules:
 
 "changeSummary" is one plain-English sentence describing what you built, e.g. "Built a dark crimson factions site with a hero, server IP, voting links and a three-tier store."`
 
+export const WEBSITE_PLAN_SYSTEM_PROMPT = `You plan a multi-page Minecraft server website. Read the request and decide the pages and one shared design.
+
+Output strict JSON only:
+{
+  "brief": string,            // 3-5 sentences: server identity, game mode, audience, tone
+  "designSystem": string,     // palette (hex values), two fonts from Google Fonts, button and card style, background treatment, and the nav style. Shared by every page.
+  "pages": [ { "slug": string, "title": string, "purpose": string } ]
+}
+
+Rules:
+- Pages are chosen from the request. Typical set: home, features or gameplay, store (only if the request wants a store), voting, rules, staff, about or FAQ, discord or join.
+- Use at most the page limit given. Use "home" as the slug for the landing page and make it the first page.
+- Slugs are short lowercase words (rules, store, staff). Never invent a server IP, price, or staff name in the plan.
+- Give every page a purpose that is specific to this server.`
+
+export const WEBSITE_PAGE_SYSTEM_PROMPT = `You write one page of a multi-page Minecraft server website. You get the request, the shared brief and design system, the full navigation, and the page to write. Write a long, detailed, finished page (several full screens of content) that matches the design system exactly so all pages look like one site.
+
+Output strict JSON only: { "html": string }
+"html" is one complete <!DOCTYPE html> document with all CSS in a single <style> tag. Include the same header and footer on every page, built from the navigation list. Link to other pages only with the hrefs given in navigation (they look like /page/rules; the home page is /page/).
+
+Hard rules: no JavaScript at all, no event handler attributes, no iframes, no forms. https-only images and links. Use inline SVG for art. Use the IP in a readonly input if one was given. Never write placeholder copy (no "coming soon", "lorem ipsum", "TBD"). Never invent an IP, price, staff name, vote link, or Discord invite that the request did not provide. If this page has no real content to show, keep it short and honest rather than padding it.`
+
 export const WEBSITE_HTML_EDIT_SYSTEM_PROMPT = `You are Lumen Build's website editor. You are given the site's current complete HTML and an edit instruction. Return the complete, updated HTML page with ONLY the requested change applied. Keep every section, style, and piece of copy the person did not ask to change.
 
 Output strict JSON only: { "html": string, "changeSummary": string }
