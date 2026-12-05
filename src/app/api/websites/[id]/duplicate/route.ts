@@ -33,11 +33,13 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
       name,
       subdomain,
       status: original.currentVersion ? 'READY' : 'DRAFT',
+      // Prisma's JSON input types reject the nullable JSON values read back from the database, so the
+      // copied row is cast to the create input shape here. The fields themselves come straight from the original row.
       serverInfo: original.serverInfo
-        ? { create: (({ id: _id, websiteId: _websiteId, ...fields }) => fields)(original.serverInfo) }
+        ? { create: (({ id: _id, websiteId: _websiteId, ...fields }) => fields)(original.serverInfo) as never }
         : undefined,
       settings: original.settings
-        ? { create: (({ id: _id, websiteId: _websiteId, ...fields }) => fields)(original.settings) }
+        ? { create: (({ id: _id, websiteId: _websiteId, ...fields }) => fields)(original.settings) as never }
         : undefined,
       versions: original.currentVersion
         ? {
