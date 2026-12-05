@@ -94,7 +94,7 @@ export async function settleUsage(params: {
     db.systemLog.create({
       data: {
         userId: params.userId,
-        category: 'AI_CREDIT_USAGE',
+        category: 'AI_TOKEN_USAGE',
         message: params.succeeded
           ? `Used ${creditsCharged} credit${creditsCharged === 1 ? '' : 's'} on ${params.model} (${params.kind})`
           : `AI request failed (${params.kind}): ${params.errorMessage ?? 'unknown error'}`,
