@@ -832,99 +832,236 @@ button {
 
 /* ---------- Subscription page ---------- */
 
+.subscription-page {
+  max-width: 1200px;
+}
+
+.subscription-hero {
+  text-align: center;
+  max-width: 640px;
+  margin: 8px auto 28px;
+}
+.subscription-hero h1 {
+  font-size: 34px;
+  line-height: 1.15;
+  margin: 6px 0 10px;
+}
+.subscription-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c0a3ff;
+  font-weight: 600;
+  margin: 0;
+}
+.subscription-hero-sub {
+  color: #b6adc5;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.subscription-current {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  background: linear-gradient(135deg, rgba(123, 63, 242, 0.18), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(123, 63, 242, 0.35);
+  border-radius: 16px;
+  padding: 22px 26px;
+  margin-bottom: 28px;
+}
+.subscription-current-label {
+  font-size: 12px;
+  color: #877d98;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 4px;
+}
+.subscription-current h2 {
+  font-size: 24px;
+  margin: 0 0 6px;
+}
+.subscription-current-note {
+  font-size: 12px;
+  color: #877d98;
+  margin: 0;
+}
+.subscription-current-credits {
+  flex: 1 1 280px;
+  max-width: 380px;
+}
+.subscription-credits-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: #f5f0ff;
+  margin-bottom: 8px;
+}
+.subscription-credits-refill {
+  color: #877d98;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.subscription-credits-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.subscription-credits-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7b3ff2, #c0a3ff);
+}
+
 .subscription-plans {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
+  .subscription-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
   .subscription-plans { grid-template-columns: 1fr; }
+  .subscription-hero h1 { font-size: 26px; }
+  .subscription-current { padding: 18px; }
 }
 
+.subscription-plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 24px 22px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.subscription-plan-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(123, 63, 242, 0.45);
+}
 .subscription-plan-card h2 {
+  margin: 0;
+}
+.subscription-plan-top {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 24px;
+  margin-bottom: 10px;
+}
+.subscription-plan-name {
+  font-size: 20px;
+  font-weight: 700;
+}
+.subscription-current-badge {
+  font-size: 11px;
+  background: rgba(123, 63, 242, 0.25);
+  color: #c0a3ff;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.subscription-plan-pill {
+  font-size: 11px;
+  background: linear-gradient(90deg, #7b3ff2, #a970ff);
+  color: #fff;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .subscription-plan-current {
-  border-color: rgba(123, 63, 242, 0.5);
+  border-color: rgba(123, 63, 242, 0.6);
 }
 
-.subscription-current-badge {
-  font-size: 10px;
-  background: rgba(123, 63, 242, 0.25);
-  color: #c0a3ff;
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-weight: 600;
+.subscription-plan-featured {
+  background: linear-gradient(180deg, rgba(123, 63, 242, 0.16), rgba(255, 255, 255, 0.02));
+  border-color: rgba(123, 63, 242, 0.6);
+  box-shadow: 0 0 0 1px rgba(123, 63, 242, 0.25), 0 18px 40px -20px rgba(123, 63, 242, 0.55);
 }
 
 .subscription-price {
-  font-size: 20px;
-  font-weight: 700;
-  margin-bottom: 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0 12px;
+  font-size: 15px;
+  color: #b6adc5;
+}
+.subscription-price-amount {
+  font-size: 34px;
+  font-weight: 800;
+  color: #f5f0ff;
+  letter-spacing: -0.02em;
+}
+.subscription-price-period {
+  font-size: 14px;
+  color: #877d98;
+}
+
+.subscription-plan-models {
+  font-size: 13px;
+  color: #c0a3ff;
+  line-height: 1.5;
+  margin: 0 0 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  min-height: 60px;
+}
+.subscription-plan-models-hint {
+  color: #877d98;
 }
 
 .subscription-feature-list {
   list-style: none;
   padding: 0;
-  margin: 0 0 16px;
-  font-size: 13px;
-  color: #b6adc5;
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  color: #d8d0e6;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
+  flex: 1 1 auto;
+}
+.subscription-feature-list li {
+  position: relative;
+  padding-left: 22px;
+  line-height: 1.45;
+}
+.subscription-feature-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 6px;
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid #a970ff;
+  border-bottom: 2px solid #a970ff;
+  transform: rotate(-45deg);
+}
+
+.subscription-plan-card .buy-now-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-weight: 600;
 }
 
 .subscription-upgrade-sent {
   font-size: 12px;
   color: #3fcf8e;
-}
-
-.subscription-plan-card {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  box-sizing: border-box;
-}
-.subscription-plan-card .buy-now-btn {
-  margin-top: auto;
-}
-.subscription-plan-card .subscription-feature-list {
-  flex: 1 1 auto;
-}
-
-.subscription-plan-featured {
-  border-color: rgba(123, 63, 242, 0.6);
-  box-shadow: 0 0 0 1px rgba(123, 63, 242, 0.3);
-}
-
-.subscription-plan-ribbon {
-  position: absolute;
-  top: 12px;
-  right: -32px;
-  transform: rotate(40deg);
-  background: linear-gradient(90deg, #7b3ff2, #a970ff);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 4px 36px;
-}
-
-.subscription-plan-models {
-  font-size: 12px;
-  color: #c0a3ff;
-  margin-bottom: 10px;
-}
-
-.subscription-plan-models-hint {
-  color: #877d98;
 }
 
 /* ---------- Credit packages (usage page) ---------- */

@@ -28,20 +28,42 @@ export default async function SubscriptionPage() {
     getCreditSummary(userId),
   ])
 
-  return (
-    <div className="settings-page">
-      <h1>Subscription</h1>
+  const creditPercent =
+    creditSummary && creditSummary.monthlyAllowance > 0
+      ? Math.round((creditSummary.creditsRemaining / creditSummary.monthlyAllowance) * 100)
+      : 0
 
-      <section className="settings-section">
-        <h2>Current plan: {subscription?.plan.name ?? 'Free'}</h2>
-        <p className="settings-section-hint">
-          Beta: upgrades do not charge real money yet. Billing will be enabled after beta.
+  return (
+    <div className="settings-page subscription-page">
+      <header className="subscription-hero">
+        <p className="subscription-eyebrow">Plans</p>
+        <h1>Choose the plan that fits your build</h1>
+        <p className="subscription-hero-sub">
+          Upgrade or switch at any time. Every paid plan unlocks more AI power, more websites and premium themes.
         </p>
-        {creditSummary && (
-          <p>
-            {creditSummary.creditsRemaining.toLocaleString()} / {creditSummary.monthlyAllowance.toLocaleString()} AI credits remaining
-            this period ({describeRefillCadence(creditSummary.refillIntervalHours)}).
+      </header>
+
+      <section className="subscription-current">
+        <div className="subscription-current-main">
+          <p className="subscription-current-label">Your current plan</p>
+          <h2>{subscription?.plan.name ?? 'Free'}</h2>
+          <p className="subscription-current-note">
+            Beta: upgrades do not charge real money yet. Billing will be enabled after beta.
           </p>
+        </div>
+        {creditSummary && (
+          <div className="subscription-current-credits">
+            <div className="subscription-credits-row">
+              <span>
+                <strong>{creditSummary.creditsRemaining.toLocaleString()}</strong> /{' '}
+                {creditSummary.monthlyAllowance.toLocaleString()} AI credits
+              </span>
+              <span className="subscription-credits-refill">{describeRefillCadence(creditSummary.refillIntervalHours)}</span>
+            </div>
+            <div className="subscription-credits-bar" aria-hidden="true">
+              <div className="subscription-credits-fill" style={{ width: `${creditPercent}%` }} />
+            </div>
+          </div>
         )}
       </section>
 
@@ -54,14 +76,22 @@ export default async function SubscriptionPage() {
           return (
             <section
               key={plan.id}
-              className={`settings-section subscription-plan-card${isCurrent ? ' subscription-plan-current' : ''}${featured ? ' subscription-plan-featured' : ''}`}
+              className={`subscription-plan-card${isCurrent ? ' subscription-plan-current' : ''}${featured ? ' subscription-plan-featured' : ''}`}
             >
-              {featured && <div className="subscription-plan-ribbon">Most powerful</div>}
-              <h2>
-                {plan.name} {isCurrent && <span className="subscription-current-badge">Current</span>}
-              </h2>
+              <div className="subscription-plan-top">
+                {featured && <span className="subscription-plan-pill">Most powerful</span>}
+                {isCurrent && <span className="subscription-current-badge">Current plan</span>}
+              </div>
+              <h2 className="subscription-plan-name">{plan.name}</h2>
               <p className="subscription-price">
-                {plan.priceCentsMonthly === 0 ? 'Free' : `$${(plan.priceCentsMonthly / 100).toFixed(2)}/mo`}
+                {plan.priceCentsMonthly === 0 ? (
+                  'Free'
+                ) : (
+                  <>
+                    <span className="subscription-price-amount">${(plan.priceCentsMonthly / 100).toFixed(2)}</span>
+                    <span className="subscription-price-period">/ month</span>
+                  </>
+                )}
               </p>
               <p className="subscription-plan-models">
                 {plan.tier === 'ULTRA' ? (
