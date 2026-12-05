@@ -4,14 +4,8 @@ import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { getCreditSummary } from '@/lib/tokens'
 import { parseAllowedModels } from '@/lib/ai/models'
-import { SubscribeButton } from './subscribe-button'
-
-// TEST MODE: Stripe test-mode payment links per plan. Swap for live links when billing is approved.
-const SUBSCRIBE_TEST_LINKS: Record<string, string> = {
-  PRO: 'https://buy.stripe.com/test_28E6oI5ma9GW8ZB5ee9R600',
-  ULTIMATE: 'https://buy.stripe.com/test_9B614o5mabP40t56ii9R601',
-  ULTRA: 'https://buy.stripe.com/test_aFa28s15Uf1ga3FgWW9R602',
-}
+import { CheckoutPanel } from './checkout-panel'
+import { PRICE_INFO, SUBSCRIPTION_PRICE_IDS } from '@/lib/billing'
 
 function describeRefillCadence(hours: number): string {
   if (hours === 24) return 'resets daily'
@@ -92,7 +86,20 @@ export default async function SubscriptionPage() {
                   </>
                 )}
               </ul>
-              {!isCurrent && <SubscribeButton href={SUBSCRIBE_TEST_LINKS[plan.tier] ?? '#'} label={`Subscribe to ${plan.name}`} />}
+              {!isCurrent && SUBSCRIPTION_PRICE_IDS[plan.tier] && (
+                <>
+                  <CheckoutPanel
+                    priceId={SUBSCRIPTION_PRICE_IDS[plan.tier].monthly}
+                    label={`Subscribe monthly - $${(PRICE_INFO[SUBSCRIPTION_PRICE_IDS[plan.tier].monthly].amountCents / 100).toFixed(2)}/mo`}
+                  />
+                  {SUBSCRIPTION_PRICE_IDS[plan.tier].quarterly && (
+                    <CheckoutPanel
+                      priceId={SUBSCRIPTION_PRICE_IDS[plan.tier].quarterly!}
+                      label={`Subscribe quarterly - $${(PRICE_INFO[SUBSCRIPTION_PRICE_IDS[plan.tier].quarterly!].amountCents / 100).toFixed(2)} / 3 months (5% off)`}
+                    />
+                  )}
+                </>
+              )}
             </section>
           )
         })}

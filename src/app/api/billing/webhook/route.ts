@@ -1,0 +1,120 @@
+import { NextRequest, NextResponse } from 'next/server'
+import type Stripe from 'stripe'
+import { db } from '@/lib/db'
+import { getStripe } from '@/lib/billing'
+
+// Stripe calls this endpoint. The signature check makes sure the request really came from Stripe.
+// Only this route changes a user's paid plan after checkout, so nothing the browser sends can
+// upgrade an account.
+export async function POST(request: NextRequest) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET
+  const signature = request.headers.get('stripe-signature')
+  if (!secret || !signature) return NextResponse.json({ error: 'Missing webhook config' }, { status: 400 })
+
+  const payload = await request.text()
+  let event: Stripe.Event
+  try {
+    event = getStripe().webhooks.constructEvent(payload, signature, secret)
+  } catch {
+    return NextResponse.json({ error: 'Bad signature' }, { status: 400 })
+  }
+
+  try {
+    if (event.type === 'checkout.session.completed') {
+      await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session)
+    } else if (event.type === 'customer.subscription.deleted') {
+      await handleSubscriptionEnded(event.data.object as Stripe.Subscription)
+    }
+  } catch (err) {
+    console.error('[billing] webhook handler failed', event.type, err)
+    return NextResponse.json({ error: 'Handler failed' }, { status: 500 })
+  }
+
+  return NextResponse.json({ received: true })
+}
+
+async function handleCheckoutCompleted(checkout: Stripe.Checkout.Session) {
+  if (checkout.mode !== 'subscription') return
+  if (checkout.payment_status !== 'paid' && checkout.payment_status !== 'no_payment_required') return
+
+  const userId = checkout.metadata?.userId ?? checkout.client_reference_id
+  const tier = checkout.metadata?.tier as 'PRO' | 'ULTIMATE' | 'ULTRA' | undefined
+  const period = checkout.metadata?.period
+  if (!userId || !tier) return
+
+  const plan = await db.subscriptionPlan.findUnique({ where: { tier } })
+  if (!plan) throw new Error(`No SubscriptionPlan row for tier ${tier}`)
+
+  const months = period === 'quarterly' ? 3 : 1
+  const renewsAt = new Date(Date.now() + months * 30 * 24 * 60 * 60 * 1000)
+  const stripeSubscriptionId = typeof checkout.subscription === 'string' ? checkout.subscription : checkout.subscription?.id
+  const stripeCustomerId = typeof checkout.customer === 'string' ? checkout.customer : checkout.customer?.id
+
+  await db.$transaction([
+    db.userSubscription.upsert({
+      where: { userId },
+      create: {
+        userId,
+        planId: plan.id,
+        status: 'ACTIVE',
+        renewsAt,
+        stripeCustomerId,
+        stripeSubscriptionId,
+      },
+      update: {
+        planId: plan.id,
+        status: 'ACTIVE',
+        renewsAt,
+        cancelAtPeriodEnd: false,
+        stripeCustomerId,
+        stripeSubscriptionId,
+      },
+    }),
+    // A plan change starts a fresh credit period at the new plan's allowance.
+    db.aiCreditBalance.upsert({
+      where: { userId },
+      create: {
+        userId,
+        monthlyAllowance: plan.monthlyCredits,
+        refillIntervalHours: plan.tokenRefillHours,
+        creditsUsed: 0,
+        periodStart: new Date(),
+        periodEnd: new Date(Date.now() + plan.tokenRefillHours * 60 * 60 * 1000),
+      },
+      update: {
+        monthlyAllowance: plan.monthlyCredits,
+        refillIntervalHours: plan.tokenRefillHours,
+        creditsUsed: 0,
+        periodStart: new Date(),
+        periodEnd: new Date(Date.now() + plan.tokenRefillHours * 60 * 60 * 1000),
+      },
+    }),
+    db.systemLog.create({
+      data: {
+        userId,
+        category: 'SUBSCRIPTION_CHANGE',
+        message: `Subscribed to ${plan.name} (${period ?? 'monthly'}) via Stripe`,
+        metadata: { planId: plan.id, stripeSubscriptionId, stripeCustomerId },
+      },
+    }),
+  ])
+}
+
+async function handleSubscriptionEnded(subscription: Stripe.Subscription) {
+  const userId = subscription.metadata?.userId
+  if (!userId) return
+  await db.$transaction([
+    db.userSubscription.updateMany({
+      where: { userId, stripeSubscriptionId: subscription.id },
+      data: { status: 'CANCELED' },
+    }),
+    db.systemLog.create({
+      data: {
+        userId,
+        category: 'SUBSCRIPTION_CHANGE',
+        message: 'Subscription ended in Stripe',
+        metadata: { stripeSubscriptionId: subscription.id },
+      },
+    }),
+  ])
+}
